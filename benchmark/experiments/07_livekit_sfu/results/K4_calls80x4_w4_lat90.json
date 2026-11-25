@@ -1,0 +1,202 @@
+{
+  "calls": 80,
+  "size": 4,
+  "participants": 320,
+  "spread_s": 60,
+  "storm": {
+    "joined": 287,
+    "expected": 320,
+    "failed": 33
+  },
+  "joined_ms": {
+    "n": 287,
+    "p50": 10279.5,
+    "p95": 28883.0,
+    "max": 37126.7,
+    "mean": 13189.3
+  },
+  "api": {
+    "POST group": {
+      "n": 320,
+      "p50": 3545.3,
+      "p95": 5206.0,
+      "max": 8560.4,
+      "mean": 3426.5
+    },
+    "POST sfu-session": {
+      "n": 320,
+      "p50": 989.2,
+      "p95": 1404.6,
+      "max": 1641.2,
+      "mean": 1047.1
+    },
+    "LiveKit connect": {
+      "n": 287,
+      "p50": 1329.3,
+      "p95": 20463.8,
+      "max": 29433.1,
+      "mean": 5194.3
+    },
+    "POST sfu-sync": {
+      "n": 286,
+      "p50": 3502.2,
+      "p95": 5073.3,
+      "max": 7629.7,
+      "mean": 3541.6
+    },
+    "GET call": {
+      "n": 1,
+      "p50": 798.0,
+      "p95": 798.0,
+      "max": 798.0,
+      "mean": 798.0
+    },
+    "GET call (theo dõi)": {
+      "n": 326,
+      "p50": 763.3,
+      "p95": 811.1,
+      "max": 1193.2,
+      "mean": 773.1
+    },
+    "POST leave": {
+      "n": 273,
+      "p50": 20980.2,
+      "p95": 44802.8,
+      "max": 50061.9,
+      "mean": 23227.5
+    }
+  },
+  "errors": {
+    "POST sfu-sync 0": 1,
+    "LiveKit connect 599": 33
+  },
+  "quiet": {
+    "seconds": 60,
+    "queries": 5271,
+    "db_ms": 62259.5,
+    "queries_per_round": 878.5,
+    "queries_per_call_per_round": 10.98
+  },
+  "drop": {
+    "calls": 16,
+    "detect_s": {
+      "n": 11,
+      "p50": 5632.5,
+      "p95": 29390.0,
+      "max": 42610.5,
+      "mean": 10658.6
+    },
+    "remove_s": {
+      "n": 11,
+      "p50": 47986.5,
+      "p95": 70100.4,
+      "max": 81451.8,
+      "mean": 52632.6
+    },
+    "not_removed": 2
+  },
+  "failed_samples": [
+    {
+      "user": 2,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 4,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1757,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 555,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1205,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 701,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1608,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1652,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1556,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 854,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1153,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 852,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1702,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1305,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 557,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 306,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 106,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1558,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1401,
+      "step": "livekit",
+      "body": ""
+    },
+    {
+      "user": 1206,
+      "step": "livekit",
+      "body": ""
+    }
+  ],
+  "note": "K4, 4 worker, DB tre 90 ms, LiveKit tu host, khong webhook",
+  "finished": "2026-11-25T12:54:35+00:00"
+}

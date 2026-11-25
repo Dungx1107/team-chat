@@ -1,0 +1,5 @@
+   pha 1: 160/160 người JOINED, lỗi 0
+   pha 2: 835.5 truy vấn mỗi vòng 10 s (20.89 mỗi cuộc)
+   API p95 (ms): POST group 5415.5, POST sfu-session 1280.1, LiveKit connect 966.8, POST sfu-sync 4956.9, GET call 795.8, GET call (theo dõi) 801.6, POST leave 30179.0
+   tới JOINED p95 10754.9 ms; lỗi {'POST sfu-sync 0': 2}
+   rớt mạng: phát hiện p95 14379.8 ms, xóa p95 48907.6 ms, chưa xóa 0

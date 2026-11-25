@@ -1,0 +1,91 @@
+{
+  "calls": 20,
+  "size": 4,
+  "participants": 80,
+  "spread_s": 60,
+  "storm": {
+    "joined": 80,
+    "expected": 80,
+    "failed": 0
+  },
+  "joined_ms": {
+    "n": 80,
+    "p50": 8342.5,
+    "p95": 11368.0,
+    "max": 11987.1,
+    "mean": 8239.4
+  },
+  "api": {
+    "POST group": {
+      "n": 80,
+      "p50": 3308.1,
+      "p95": 5078.6,
+      "max": 6460.1,
+      "mean": 3289.5
+    },
+    "POST sfu-session": {
+      "n": 80,
+      "p50": 867.5,
+      "p95": 1257.5,
+      "max": 1272.2,
+      "mean": 941.8
+    },
+    "LiveKit connect": {
+      "n": 80,
+      "p50": 165.4,
+      "p95": 307.1,
+      "max": 419.5,
+      "mean": 178.9
+    },
+    "POST sfu-sync": {
+      "n": 80,
+      "p50": 3584.0,
+      "p95": 5776.0,
+      "max": 6796.6,
+      "mean": 3828.9
+    },
+    "GET call (theo dõi)": {
+      "n": 87,
+      "p50": 755.4,
+      "p95": 785.9,
+      "max": 805.9,
+      "mean": 758.8
+    },
+    "POST leave": {
+      "n": 76,
+      "p50": 8606.9,
+      "p95": 14562.6,
+      "max": 14568.1,
+      "mean": 8896.9
+    }
+  },
+  "errors": {},
+  "quiet": {
+    "seconds": 60,
+    "queries": 3273,
+    "db_ms": 191.9,
+    "queries_per_round": 545.5,
+    "queries_per_call_per_round": 27.27
+  },
+  "drop": {
+    "calls": 4,
+    "detect_s": {
+      "n": 4,
+      "p50": 3550.6,
+      "p95": 5048.5,
+      "max": 5312.7,
+      "mean": 3989.0
+    },
+    "remove_s": {
+      "n": 4,
+      "p50": 38761.2,
+      "p95": 40215.0,
+      "max": 40468.9,
+      "mean": 38282.6
+    },
+    "not_removed": 0
+  },
+  "failed_samples": [],
+  "note": "K4, 4 worker, DB tre 90 ms, LiveKit tu host, khong webhook",
+  "finished": "2026-11-25T12:45:09+00:00"
+}

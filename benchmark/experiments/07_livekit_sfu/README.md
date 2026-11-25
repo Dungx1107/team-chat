@@ -29,7 +29,7 @@ nói được sức chịu của server.
 | **K2a** | Nối tiếp bảng cũ: k cuộc × 4 người | `--scenario uniform`, k = 2 … 48 | `sfu_load.py` | có sẵn |
 | **K2b** | Sức chịu với tải giống thật | `--scenario mixed`, 10 → 80 cuộc, cỡ cuộc trộn lẫn | `sfu_load.py` | có sẵn |
 | **K3** | Một cuộc gọi tối đa bao nhiêu người? | `--scenario large`, 1 cuộc N = 16 … 100, 4 người bật camera | `sfu_load.py` | có sẵn |
-| **K4** | Backend có nghẽn khi nhiều người cùng vào gọi? Reconciler theo kịp không? | Locust: `group → join → sfu-session` dồn trong 60 s; giữ X cuộc mở và đo một vòng đối soát | Locust | chưa viết |
+| **K4** | Backend có nghẽn khi nhiều người cùng vào gọi? Reconciler theo kịp không? | Locust: `group → join → sfu-session` dồn trong 60 s; giữ X cuộc mở và đo một vòng đối soát | `call_storm.py`, `run_k4.sh` | **đã đo**, xem mục K4 |
 | **K5** | Gọi video có làm chậm chat? | Chat `session` 500 người (thí nghiệm 05) chạy cùng K2b | Locust + `sfu_load.py` | chưa viết |
 | **K6** | LiveKit sập 30 s thì sao? | Tắt LiveKit giữa cuộc gọi: backend trả 503 nhanh không, client tự nối lại không | thủ công | tùy chọn |
 
@@ -141,3 +141,43 @@ CPU server giữa mesh và SFU**. So sánh công bằng là:
 Chạy thử nhỏ trên laptop (Docker, LiveKit 2 lõi, 8 cuộc / 33 người) thấy khoảng 0,6 lõi
 cho mỗi 100 luồng video, 0,6 Mbps mỗi luồng. Chỉ để kiểm tra script, **không dùng làm
 kết quả**.
+
+## Kết quả K4: luồng điều khiển cuộc gọi nhóm
+
+Ngày đo 25/11/2026, nhánh `sfu-bench` (= `Nhan` + công cụ đo). Laptop, Docker; backend
+**4 worker**, Postgres local **trễ 90 ms** (như Supabase của nhóm), LiveKit tự host,
+không bật webhook (reconciler là cơ chế duy nhất phát hiện người rớt). Mỗi cuộc 4 người;
+các cuộc bắt đầu rải trong 60 s. Bot không phát media (media đã đo ở K2). Mỗi mức đo 1 lần.
+
+| Cuộc gọi (người) | Vào được | Bấm gọi → JOINED p50 / p95 | `POST group` p95 | `sfu-sync` p95 | `leave` p95 | Truy vấn reconciler mỗi vòng 10 s (mỗi cuộc) | Phát hiện rớt p95 | Xóa người rớt p95 |
+|---|---|---|---|---|---|---|---|---|
+| 10 (40) | 40/40 | 8,7 / 10,4 s | 5,4 s | 5,6 s | 10,7 s | 354 (35) | 3,6 s | 38,7 s |
+| 20 (80) | 80/80 | 8,3 / 11,4 s | 5,1 s | 5,8 s | 14,6 s | 546 (27) | 5,0 s | 40,2 s |
+| 40 (160) | 160/160 | 8,4 / 10,8 s | 5,4 s | 5,0 s | 30,2 s | 836 (21) | 14,4 s | 48,9 s |
+| 80 (320) | **287/320** | 10,3 / **28,9 s** | 5,2 s | 5,1 s | 44,8 s | 879 (11) | **29,4 s** | **70,1 s** (2 người không bị xóa) |
+
+CPU trung bình ở mức 80 cuộc: backend 70% của một lõi (4 worker), DB 23%, LiveKit 48%,
+tức **không nghẽn CPU**. Thời gian đến từ số lượt đi về DB và khóa.
+
+Nhận xét:
+
+1. **Vào cuộc gọi chậm ngay cả khi tải nhỏ**: khoảng 8–9 s từ lúc bấm gọi tới khi backend
+   xác nhận JOINED, gần như không đổi từ 10 đến 40 cuộc. Mỗi request chạy nhiều truy vấn
+   tuần tự (`GET /calls/{id}` đã ~760 ms ≈ 8 lượt × 90 ms) và khóa phòng bằng
+   `SELECT … FOR UPDATE`, nên người cùng cuộc xếp hàng chờ nhau.
+2. **Reconciler bão hòa trong khoảng 40–80 cuộc**: tổng truy vấn mỗi vòng gần như dừng
+   tăng (836 → 879) trong khi số cuộc gấp đôi, nghĩa là một vòng không còn xong trong
+   10 s. Hệ quả thấy được: thời gian phát hiện người rớt vượt chu kỳ 10 s (14 s rồi
+   29 s), xóa người rớt từ ~40 s lên 70 s và có người không bị xóa. Nguyên nhân trong
+   code: `sync_group_media` gọi `get_member` cho từng người (N+1), mỗi vòng khóa phòng,
+   và **mỗi worker chạy một reconciler riêng** (4 worker = 4 lần cùng một việc).
+3. `leave` chậm dần (11 → 45 s) vì tranh khóa phòng với reconciler.
+4. Ở 80 cuộc, 33/320 bot không kết nối được LiveKit trong 30 s. **Chưa rõ nguyên nhân**:
+   cả 320 kết nối WebRTC của bot chạy trong một tiến trình Python, có thể chính bot là
+   giới hạn. Cần đo lại với bot chia ra nhiều container trước khi kết luận.
+
+Hướng cải tiến (đo lại bằng đúng `run_k4.sh` để so trước/sau):
+
+- Gộp truy vấn trong `sync_group_media` và các API gọi nhóm (Batch Query, như thí nghiệm 04, 06)
+- Chỉ một worker chạy reconciler (khóa Redis / Leader Election), hoặc
+- Bật webhook LiveKit để phản ứng theo sự kiện, reconciler chỉ còn là lưới an toàn
