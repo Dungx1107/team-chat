@@ -1,0 +1,257 @@
+{
+  "scenario": "mixed",
+  "started": "2026-11-25T11:08:09+00:00",
+  "machine": {
+    "cpus": 4,
+    "cpu_model": "x86_64",
+    "ram_gb": 31.3,
+    "host": "4baf7b67946a",
+    "server_cpus": "0-1",
+    "bot_cpus": "2-3"
+  },
+  "args": {
+    "scenario": "mixed",
+    "steps": "10 20 40 60 80",
+    "seconds": 180,
+    "stagger": 0.5,
+    "resolution": "medium",
+    "size": 4,
+    "camera_ratio": 0.6,
+    "mic_ratio": 1.0,
+    "large_cameras": 4,
+    "server_cpus": "0-1",
+    "bot_cpus": "2-3",
+    "keep_going": false,
+    "out": null
+  },
+  "livekit": "1.13.11",
+  "lk": "2.20.1",
+  "steps": [
+    {
+      "step": 10,
+      "calls": 10,
+      "participants": 41,
+      "cameras": 25,
+      "mics": 41,
+      "video_streams_forwarded": 84,
+      "audio_streams_forwarded": 138,
+      "calls_connected": 10,
+      "connect_seconds": 6.2,
+      "bots_reporting": 10,
+      "tracks_received": 222,
+      "tracks_expected": 222,
+      "tracks_ratio": 1.0,
+      "bot_errors": 0,
+      "subscriber_kbps_avg": 1522.6,
+      "server_in_mbps": 18.25,
+      "server_out_mbps": 49.44,
+      "loss_out_video_pct": null,
+      "loss_out_audio_pct": null,
+      "jitter_out_video_ms": 0.0,
+      "join_latency_ms": 3.722,
+      "server_cpu": 0.687,
+      "bots_cpu": 1.232,
+      "server_rss_mb": 274.942,
+      "server_cores_util": 35.006,
+      "bot_cores_util": 62.907,
+      "server_cpu_max": 0.745,
+      "bots_cpu_max": 1.295,
+      "server_rss_mb_max": 300.133,
+      "server_cores_util_max": 38.75,
+      "bot_cores_util_max": 67.1,
+      "subscriber_loss_pct": 0.0,
+      "fail_reasons": [],
+      "call_sizes": [
+        [
+          5,
+          3,
+          5
+        ],
+        [
+          6,
+          4,
+          6
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          5,
+          3,
+          5
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          5,
+          3,
+          5
+        ]
+      ]
+    },
+    {
+      "step": 20,
+      "calls": 20,
+      "participants": 110,
+      "cameras": 64,
+      "mics": 110,
+      "video_streams_forwarded": 373,
+      "audio_streams_forwarded": 634,
+      "calls_connected": 20,
+      "connect_seconds": 13.4,
+      "bots_reporting": 20,
+      "tracks_received": 1007,
+      "tracks_expected": 1007,
+      "tracks_ratio": 1.0,
+      "bot_errors": 0,
+      "subscriber_kbps_avg": 1057.8,
+      "server_in_mbps": 39.84,
+      "server_out_mbps": 103.08,
+      "loss_out_video_pct": null,
+      "loss_out_audio_pct": null,
+      "jitter_out_video_ms": 0.0,
+      "join_latency_ms": 63.55,
+      "server_cpu": 1.131,
+      "bots_cpu": 1.853,
+      "server_rss_mb": 864.776,
+      "server_cores_util": 62.473,
+      "bot_cores_util": 95.938,
+      "server_cpu_max": 1.38,
+      "bots_cpu_max": 1.935,
+      "server_rss_mb_max": 969.559,
+      "server_cores_util_max": 80.85,
+      "bot_cores_util_max": 98.75,
+      "subscriber_loss_pct": 0.894,
+      "fail_reasons": [
+        "MÁY TẠO TẢI QUÁ TẢI (kết quả không dùng được)"
+      ],
+      "call_sizes": [
+        [
+          6,
+          4,
+          6
+        ],
+        [
+          7,
+          4,
+          7
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          12,
+          7,
+          12
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          5,
+          3,
+          5
+        ],
+        [
+          5,
+          3,
+          5
+        ],
+        [
+          13,
+          8,
+          13
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          7,
+          4,
+          7
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          3
+        ],
+        [
+          5,
+          3,
+          5
+        ],
+        [
+          5,
+          3,
+          5
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          7,
+          4,
+          7
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          4
+        ],
+        [
+          5,
+          3,
+          5
+        ]
+      ]
+    }
+  ]
+}

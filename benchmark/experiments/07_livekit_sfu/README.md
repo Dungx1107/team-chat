@@ -142,6 +142,66 @@ Chạy thử nhỏ trên laptop (Docker, LiveKit 2 lõi, 8 cuộc / 33 người)
 cho mỗi 100 luồng video, 0,6 Mbps mỗi luồng. Chỉ để kiểm tra script, **không dùng làm
 kết quả**.
 
+## Kết quả K2, K3: sức chịu media của LiveKit
+
+Kaggle, 4 lõi, 31 GB RAM, ngày 25/11/2026. LiveKit ghim lõi 0-1, bot ghim lõi 2-3. Mỗi
+mức đo 180 s, video `medium` có simulcast. Mỗi mức đo 1 lần. Tệp: `results/uniform_*`,
+`mixed_*`, `large_*`.
+
+### K2a: k cuộc × 4 người (nối tiếp bảng cũ của Nhân)
+
+| Cuộc × người | Luồng video chuyển tiếp | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | CPU bot |
+|---|---|---|---|---|---|---|---|
+| 2 × 4 | 24 | 48/48 | 0% | 0,21 lõi | 107 MB | 15 Mbps | 15% |
+| 4 × 4 | 48 | 96/96 | 0% | 0,37 lõi | 155 MB | 29 Mbps | 30% |
+| 8 × 4 | 96 | 192/192 | 0% | 0,65 lõi | 265 MB | 59 Mbps | 57% |
+| 16 × 4 | 192 | 384/384 | 0% | 1,02 lõi (51% của 2 lõi) | 467 MB | 118 Mbps | **92%, mức không hợp lệ** |
+
+Ở 16 × 4, LiveKit vẫn nhận đủ luồng và không mất gói, chỉ dùng một nửa 2 lõi được cấp;
+mức này bị loại vì **máy tạo tải** đã 92%. Khớp 3 mức hợp lệ (R² = 0,998):
+**0,6 lõi cho mỗi 100 luồng video 360p**, suy ra 2 lõi ≈ 21 cuộc × 4 người, 4 lõi ≈ 43
+cuộc (172 người cùng bật camera).
+
+Bản đo trước (trình duyệt thật, chung 4 lõi) hỏng ở 24 × 4 với fps mã hóa phía gửi tụt
+còn 11: đó là giới hạn của máy đo, không phải của SFU.
+
+### K2b: tải giống thật (cỡ cuộc trộn lẫn)
+
+| Cuộc | Người | Luồng video chuyển tiếp | Nhận / dự kiến | Mất gói | CPU LiveKit | Ra | CPU bot |
+|---|---|---|---|---|---|---|---|
+| 10 | 41 | 84 | 222/222 | 0% | 0,69 lõi | 49 Mbps | 63% |
+| 20 | 110 | 373 | 1007/1007 | 0,9% | 1,13 lõi (56%) | 103 Mbps | **96%, không hợp lệ** |
+
+Bot ở kịch bản này nặng hơn (mọi người bật micro, cuộc 10–16 người), nên máy tạo tải
+hết sức ở 20 cuộc. Chỉ có một mức hợp lệ, **chưa đủ để khớp mô hình**: cần đo lại
+(mục "Cần đo thêm").
+
+### K3: một phòng lớn, 4 người bật camera
+
+| Người | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | Download mỗi người | CPU bot |
+|---|---|---|---|---|---|---|---|
+| 16 | 120/120 | 0% | 0,24 lõi | 126 MB | 12 Mbps | 747 kbps | 19% |
+| 32 | 248/248 | 0% | 0,40 lõi | 183 MB | 24 Mbps | 742 kbps | 29% |
+| 50 | 392/392 | 0% | 0,45 lõi | 249 MB | 38 Mbps | 737 kbps | 31% |
+| 100 | 792/792 | 0% | 0,71 lõi | 450 MB | 77 Mbps | 724 kbps | 50% |
+
+**Phòng 100 người vẫn đạt**, LiveKit chưa tới 1 lõi. Download mỗi người giữ khoảng
+0,73 Mbps dù phòng 16 hay 100 người: simulcast và bố cục lưới nhỏ cho người xem nhận
+lớp chất lượng thấp. Với mesh, phòng 100 người là không thể (mỗi người phải gửi 99 luồng).
+Chưa tìm được giới hạn: lần sau thử 150, 200, 300.
+
+### Quy luật chung: CPU theo băng thông ra
+
+Chi phí mỗi "luồng" khác nhau giữa các kịch bản (luồng 360p ở K2a nặng hơn luồng lớp
+thấp ở K3), nhưng gộp cả 8 mức hợp lệ của ba kịch bản thì CPU LiveKit bám theo
+**băng thông ra** khá sát (R² = 0,89):
+
+    CPU (lõi) ≈ 0,15 + 0,0082 × Mbps ra   →   khoảng 1 lõi cho mỗi 120 Mbps chuyển tiếp
+
+Giữ CPU ≤ 80%: 2 lõi ≈ 175 Mbps, 4 lõi ≈ 370 Mbps, 8 lõi ≈ 750 Mbps. Tức là với máy
+4–8 lõi, **cổng mạng và chi phí băng thông ra sẽ là giới hạn trước CPU**: cần
+khoảng 0,4–0,8 Gbps ổn định.
+
 ## Kết quả K4: luồng điều khiển cuộc gọi nhóm
 
 Ngày đo 25/11/2026, nhánh `sfu-bench` (= `Nhan` + công cụ đo). Laptop, Docker; backend
@@ -181,3 +241,13 @@ Hướng cải tiến (đo lại bằng đúng `run_k4.sh` để so trước/sau
 - Gộp truy vấn trong `sync_group_media` và các API gọi nhóm (Batch Query, như thí nghiệm 04, 06)
 - Chỉ một worker chạy reconciler (khóa Redis / Leader Election), hoặc
 - Bật webhook LiveKit để phản ứng theo sự kiện, reconciler chỉ còn là lưới an toàn
+
+## Cần đo thêm
+
+1. **Kaggle, chia lõi 1 + 3** (`--server-cpus 0 --bot-cpus 1-3 --keep-going`) cho
+   `uniform` và `mixed`: LiveKit chỉ có 1 lõi nên chạm 80% trước máy tạo tải. Có điểm
+   bão hòa thật để kiểm chứng phép suy ra, và có đủ mức hợp lệ cho `mixed`.
+2. **K3 lên 150, 200, 300 người** để tìm giới hạn một phòng.
+3. **K4 mức 80 cuộc với bot chia ra nhiều container**, để biết 33 bot không kết nối được
+   là do bot hay do LiveKit.
+4. (Tùy chọn) K1 bằng Chrome thật, 4–8 người, bổ sung download và CPU trình duyệt cho bảng cũ.
