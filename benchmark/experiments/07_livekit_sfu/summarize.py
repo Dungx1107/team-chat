@@ -41,7 +41,10 @@ def show(path):
               f"{s['server_cpu']:.2f} (đỉnh {s['server_cpu_max']:.2f}) | {s['server_rss_mb']:.0f} MB | "
               f"{s['server_out_mbps']} | {s['bot_cores_util']:.0f}% | {ok} |")
 
-    valid = [s for s in rep["steps"] if s["bot_cores_util"] <= 85 and s["calls_connected"] == s["calls"]]
+    # Bỏ mức máy tạo tải quá tải và mức LiveKit đã chạm trần (CPU > 80%): ở đó CPU bị chặn
+    # trên, không còn tăng tuyến tính, làm lệch đường khớp.
+    valid = [s for s in rep["steps"] if s["bot_cores_util"] <= 85 and s["calls_connected"] == s["calls"]
+             and s.get("server_cores_util", 0) <= 80]
     f = fit([s["video_streams_forwarded"] for s in valid], [s["server_cpu"] for s in valid])
     if not f:
         print("\n(chưa đủ mức hợp lệ để khớp mô hình tài nguyên)")
@@ -65,5 +68,6 @@ def show(path):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     for p in sys.argv[1:]:
         show(p)

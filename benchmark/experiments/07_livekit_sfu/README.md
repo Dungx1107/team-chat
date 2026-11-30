@@ -26,9 +26,10 @@ nói được sức chịu của server.
 |---|---|---|---|---|
 | **K0** | Máy tạo tải nuôi được bao nhiêu bot? | Cột "CPU bot" của mọi lần chạy | `sfu_load.py` | có sẵn |
 | **K1** | Người dùng được lợi gì so với mesh? | 1 cuộc N = 2, 4, 6, 8 người, Chrome thật: upload, download, CPU trình duyệt, thời gian thấy hình | Chrome + `chrome://webrtc-internals` | bổ sung vào bảng cũ của Nhân |
-| **K2a** | Nối tiếp bảng cũ: k cuộc × 4 người | `--scenario uniform`, k = 2 … 48 | `sfu_load.py` | có sẵn |
-| **K2b** | Sức chịu với tải giống thật | `--scenario mixed`, 10 → 80 cuộc, cỡ cuộc trộn lẫn | `sfu_load.py` | có sẵn |
-| **K3** | Một cuộc gọi tối đa bao nhiêu người? | `--scenario large`, 1 cuộc N = 16 … 100, 4 người bật camera | `sfu_load.py` | có sẵn |
+| **K2a** | Nối tiếp bảng cũ: k cuộc × 4 người | `--scenario uniform`, k = 2 … 16 | `sfu_load.py` | **đã đo** |
+| **K2c** | Phòng 8 và 16 người, ai cũng bật camera | `--scenario uniform --size 8` / `--size 16` | `sfu_load.py` | **đã đo** |
+| **K2b** | Sức chịu với tải giống thật | `--scenario mixed`, 4 → 20 cuộc, cỡ cuộc trộn lẫn | `sfu_load.py` | **đã đo** |
+| **K3** | Một cuộc gọi tối đa bao nhiêu người? | `--scenario large`, 1 cuộc N = 16 … 300, 4 người bật camera | `sfu_load.py` | **đã đo** |
 | **K4** | Backend có nghẽn khi nhiều người cùng vào gọi? Reconciler theo kịp không? | Locust: `group → join → sfu-session` dồn trong 60 s; giữ X cuộc mở và đo một vòng đối soát | `call_storm.py`, `run_k4.sh` | **đã đo**, xem mục K4 |
 | **K5** | Gọi video có làm chậm chat? | Chat `session` 500 người (thí nghiệm 05) chạy cùng K2b | Locust + `sfu_load.py` | chưa viết |
 | **K6** | LiveKit sập 30 s thì sao? | Tắt LiveKit giữa cuộc gọi: backend trả 503 nhanh không, client tự nối lại không | thủ công | tùy chọn |
@@ -79,7 +80,18 @@ Bật Internet trong Settings của notebook, rồi:
 !zip -qr /kaggle/working/sfu_results.zip results
 ```
 
-Tải `sfu_results.zip` ở tab Output, giải nén vào `results/` của thư mục này.
+Lượt 2 (LiveKit chỉ 1 lõi để chạm trần thật, bot 3 lõi), khoảng 2,5 giờ:
+
+```python
+!python sfu_load.py --scenario uniform --steps "2 4 6 8 10 12 14" --resolution high --server-cpus 0 --bot-cpus 1-3 --keep-going
+!python sfu_load.py --scenario mixed --steps "4 8 12 16 20" --server-cpus 0 --bot-cpus 1-3 --keep-going
+!python sfu_load.py --scenario large --steps "150 200 300" --keep-going
+!python sfu_load.py --scenario uniform --size 8 --steps "1 2 4 6 8" --server-cpus 0 --bot-cpus 1-3 --keep-going
+!python sfu_load.py --scenario uniform --size 16 --steps "1 2 3 4" --server-cpus 0 --bot-cpus 1-3 --keep-going
+!zip -qr /kaggle/working/sfu_results2.zip results
+```
+
+Tải file zip ở tab Output, giải nén vào `results/` của thư mục này.
 
 - Script tự tải `livekit-server` và `lk` vào `bin/`, không cần Docker.
 - Mặc định mỗi mức đo 180 s và **dừng ở mức đầu tiên không đạt**. Muốn đo tiếp thì
@@ -142,13 +154,41 @@ Chạy thử nhỏ trên laptop (Docker, LiveKit 2 lõi, 8 cuộc / 33 người)
 cho mỗi 100 luồng video, 0,6 Mbps mỗi luồng. Chỉ để kiểm tra script, **không dùng làm
 kết quả**.
 
+## Tóm tắt sức chịu media
+
+Bảng đo thống nhất giữa bộ đo của Nhân (Chrome thật) và bộ đo này (bot): xem
+[THONG_NHAT_KET_QUA.md](THONG_NHAT_KET_QUA.md), mục 3.
+
+Hai lượt đo trên Kaggle (4 lõi, 31 GB RAM, ngày 25/11/2026), mỗi mức 180 s, mỗi mức đo
+1 lần. Lượt 2 chỉ cho LiveKit **1 lõi** để nó chạm trần trước máy tạo tải, nên các con
+số ở cột "1 lõi" là **đo thật**, không phải suy ra.
+
+| Kiểu cuộc gọi | 1 lõi LiveKit, CPU ≤ 80% (đo) | Chạm trần 1 lõi ở | Ước tính 4 lõi |
+|---|---|---|---|
+| Phòng 4 người, cả 4 bật camera | **14 cuộc, 56 người** (76%) | chưa chạm ở 14 cuộc | 42–56 cuộc (170–220 người) |
+| Phòng 8 người, cả 8 bật camera | **4 phòng, 32 người** (71%) | 6 phòng (93%), 8 phòng (100%) | 15–20 phòng (120–160 người) |
+| Phòng 16 người, cả 16 bật camera | **2 phòng, 32 người** (78%) | 3 phòng (100%), 4 phòng mất gói 1,3% | 6–8 phòng (100–130 người) |
+| Tải trộn giống thật (K2b) | **8 cuộc, 35 người** (47%); 12 cuộc, 68 người ở 88% | 16 cuộc (99%) | 35–50 cuộc (170–240 người) |
+| Một phòng lớn, 4 người bật camera (LiveKit 2 lõi) | **200 người** (57% của 2 lõi) | 300 người: mất gói 11% | — |
+
+Cột "4 lõi" lấy con số 1 lõi nhân 3 đến 4. Lấy cận dưới ×3 vì lượt 1 (LiveKit 2 lõi) tốn
+CPU cho mỗi luồng nhiều hơn lượt 2 (1 lõi) khoảng 35%: chia việc ra nhiều lõi có chi phí.
+
+Đối chiếu mô hình tải K2b (công ty ~2000 người, cao điểm 30–40 cuộc, 100–150 người đang
+gọi nhóm): **một máy 4 lõi đủ cho cao điểm**, 2 lõi thì sát giới hạn.
+
+Khi LiveKit chạm 100% CPU, chất lượng chưa sụp ngay (mất gói vẫn ≈ 0% ở phòng 8 người),
+nhưng **thời gian vào phòng** (`join_latency_ms` của LiveKit) tăng vọt: từ 3–6 ms lên
+90–460 ms. Đây là dấu hiệu sớm nên đặt cảnh báo khi vận hành.
+
 ## Kết quả K2, K3: sức chịu media của LiveKit
 
-Kaggle, 4 lõi, 31 GB RAM, ngày 25/11/2026. LiveKit ghim lõi 0-1, bot ghim lõi 2-3. Mỗi
-mức đo 180 s, video `medium` có simulcast. Mỗi mức đo 1 lần. Tệp: `results/uniform_*`,
-`mixed_*`, `large_*`.
+### Lượt 1: LiveKit 2 lõi
 
-### K2a: k cuộc × 4 người (nối tiếp bảng cũ của Nhân)
+LiveKit ghim lõi 0-1, bot ghim lõi 2-3, video `medium` có simulcast. Tệp:
+`results/uniform_20261125_1051*`, `mixed_20261125_1108*`, `large_20261125_1116*`.
+
+#### K2a: k cuộc × 4 người (nối tiếp bảng cũ của Nhân)
 
 | Cuộc × người | Luồng video chuyển tiếp | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | CPU bot |
 |---|---|---|---|---|---|---|---|
@@ -165,7 +205,7 @@ cuộc (172 người cùng bật camera).
 Bản đo trước (trình duyệt thật, chung 4 lõi) hỏng ở 24 × 4 với fps mã hóa phía gửi tụt
 còn 11: đó là giới hạn của máy đo, không phải của SFU.
 
-### K2b: tải giống thật (cỡ cuộc trộn lẫn)
+#### K2b: tải giống thật (cỡ cuộc trộn lẫn)
 
 | Cuộc | Người | Luồng video chuyển tiếp | Nhận / dự kiến | Mất gói | CPU LiveKit | Ra | CPU bot |
 |---|---|---|---|---|---|---|---|
@@ -173,10 +213,9 @@ còn 11: đó là giới hạn của máy đo, không phải của SFU.
 | 20 | 110 | 373 | 1007/1007 | 0,9% | 1,13 lõi (56%) | 103 Mbps | **96%, không hợp lệ** |
 
 Bot ở kịch bản này nặng hơn (mọi người bật micro, cuộc 10–16 người), nên máy tạo tải
-hết sức ở 20 cuộc. Chỉ có một mức hợp lệ, **chưa đủ để khớp mô hình**: cần đo lại
-(mục "Cần đo thêm").
+hết sức ở 20 cuộc. Chỉ có một mức hợp lệ; lượt 2 đo lại với nhiều mức nhỏ hơn.
 
-### K3: một phòng lớn, 4 người bật camera
+#### K3: một phòng lớn, 4 người bật camera
 
 | Người | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | Download mỗi người | CPU bot |
 |---|---|---|---|---|---|---|---|
@@ -188,19 +227,92 @@ hết sức ở 20 cuộc. Chỉ có một mức hợp lệ, **chưa đủ để
 **Phòng 100 người vẫn đạt**, LiveKit chưa tới 1 lõi. Download mỗi người giữ khoảng
 0,73 Mbps dù phòng 16 hay 100 người: simulcast và bố cục lưới nhỏ cho người xem nhận
 lớp chất lượng thấp. Với mesh, phòng 100 người là không thể (mỗi người phải gửi 99 luồng).
-Chưa tìm được giới hạn: lần sau thử 150, 200, 300.
+
+### Lượt 2: LiveKit 1 lõi, chạm trần thật
+
+LiveKit ghim lõi 0, bot ghim lõi 1-3 (riêng `large` vẫn chia 2 + 2). Tệp:
+`results/uniform_20261125_1833*` (4 người), `uniform_20261125_1935*` (8 người),
+`uniform_20261125_1957*` (16 người), `mixed_20261125_1903*`, `large_20261125_1921*`.
+Cột "Vào phòng" là `join_latency_ms` của LiveKit.
+
+**K2a: k cuộc × 4 người, cả 4 bật camera** (chạy với `--resolution high`, xem ghi chú bên dưới)
+
+| Cuộc × người | Luồng video | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | Vào phòng | CPU bot |
+|---|---|---|---|---|---|---|---|---|
+| 2 × 4 | 24 | 48/48 | 0% | 0,15 lõi | 115 MB | 15 Mbps | 5 ms | 13% |
+| 4 × 4 | 48 | 96/96 | 0% | 0,27 lõi | 174 MB | 30 Mbps | 6 ms | 25% |
+| 6 × 4 | 72 | 144/144 | 0% | 0,38 lõi | 231 MB | 44 Mbps | 9 ms | 35% |
+| 8 × 4 | 96 | 192/192 | 0% | 0,48 lõi | 287 MB | 59 Mbps | 7 ms | 48% |
+| 10 × 4 | 120 | 240/240 | 0% | 0,59 lõi | 357 MB | 74 Mbps | 10 ms | 59% |
+| 12 × 4 | 144 | 288/288 | 0% | 0,69 lõi | 426 MB | 89 Mbps | 27 ms | 69% |
+| 14 × 4 | 168 | 336/336 | 0% | 0,76 lõi | 505 MB | 103 Mbps | 47 ms | 75% |
+
+Cả 7 mức đều đạt; 1 lõi LiveKit chịu **14 cuộc × 4 người** ở 76% CPU (R² = 0,996,
+0,43 lõi cho mỗi 100 luồng video). Đây là gấp 1,75 lần mức hỏng của mesh trong bảng
+cũ của Nhân (8 × 4), chỉ với **một lõi** cho server.
+
+Ghi chú về độ phân giải: `--resolution high` của `lk load-test` **không làm tăng bitrate**
+(mỗi bot phát vẫn ≈ 0,8 Mbps, bằng lượt 1 ở `medium`). Vậy chưa mô phỏng được mức
+upload ≈ 2 Mbps mỗi người trong bảng của Nhân. Vì CPU bám theo Mbps (mục "Quy luật
+chung"), nếu người nhận thật sự kéo lớp 720p thì sức chịu giảm theo tỉ lệ bitrate. Thực
+tế frontend bật `adaptiveStream`, ô lưới nhỏ chỉ kéo lớp thấp, nên ảnh hưởng nhỏ hơn.
+
+**K2c: phòng 8 và 16 người, ai cũng bật camera** (số luồng tăng theo bình phương cỡ phòng)
+
+| Phòng × người | Luồng video | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | Vào phòng | CPU bot | Đạt |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 × 8 | 56 | 112/112 | 0% | 0,21 lõi | 124 MB | 33 Mbps | 4 ms | 16% | đạt |
+| 2 × 8 | 112 | 224/224 | 0% | 0,39 lõi | 196 MB | 65 Mbps | 4 ms | 30% | đạt |
+| 4 × 8 | 224 | 448/448 | 0% | 0,71 lõi | 346 MB | 130 Mbps | 29 ms | 58% | đạt |
+| 6 × 8 | 336 | 672/672 | 0% | 0,92 lõi | 512 MB | 194 Mbps | 91 ms | 74% | CPU 93% |
+| 8 × 8 | 448 | 896/896 | 0% | 0,98 lõi | 757 MB | 246 Mbps | 297 ms | 79% | CPU 100% |
+| 1 × 16 | 240 | 480/480 | 0% | 0,43 lõi | 259 MB | 46 Mbps | 6 ms | 31% | đạt |
+| 2 × 16 | 480 | 960/960 | 0% | 0,78 lõi | 473 MB | 93 Mbps | 40 ms | 60% | đạt |
+| 3 × 16 | 720 | 1440/1440 | 0,001% | 0,99 lõi | 776 MB | 143 Mbps | 156 ms | 74% | CPU 100% |
+| 4 × 16 | 960 | 1920/1920 | 1,33% | 0,98 lõi | 1191 MB | 200 Mbps | 457 ms | 72% | CPU 100% |
+
+Phòng 16 người bật hết camera vẫn chạy tốt: một phòng chỉ tốn 0,43 lõi. Lý do là
+simulcast: với 15 ô trên màn hình, người nhận chỉ kéo lớp thấp (≈ 0,19 Mbps mỗi luồng
+so với 0,6 Mbps ở phòng 4 người). Với mesh, phòng này cần mỗi người gửi 15 luồng.
+
+**K2b: tải trộn giống thật**
+
+| Cuộc | Người | Luồng video | Nhận / dự kiến | Mất gói | CPU LiveKit | Ra | Vào phòng | CPU bot | Đạt |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | 19 | 48 | 124/124 | 0% | 0,29 lõi | 29 Mbps | 4 ms | 25% | đạt |
+| 8 | 35 | 80 | 214/214 | 0% | 0,47 lõi | 48 Mbps | 6 ms | 44% | đạt |
+| 12 | 68 | 263 | 707/707 | 0% | 0,85 lõi | 88 Mbps | 65 ms | 77% | CPU 88% |
+| 16 | 85 | 283 | 767/767 | 0% | 0,97 lõi | 130 Mbps | 48 ms | **88%, không hợp lệ** | CPU 99% |
+
+Bước 8 → 12 cuộc nhảy mạnh vì danh sách ngẫu nhiên rơi vào vài cuộc 10–16 người. Một
+lõi chịu khoảng 10–12 cuộc trộn (50–60 người) ở mức ≤ 80%.
+
+**K3: một phòng 150 → 300 người** (LiveKit 2 lõi, 4 người bật camera)
+
+| Người | Nhận / dự kiến | Mất gói | CPU LiveKit | RAM | Ra | Download mỗi người | Vào phòng | CPU bot | Đạt |
+|---|---|---|---|---|---|---|---|---|---|
+| 150 | 1192/1192 | 0% | 0,94 lõi (47%) | 641 MB | 116 Mbps | 711 kbps | 4 ms | 66% | đạt |
+| 200 | 1592/1592 | 0% | 1,13 lõi (57%) | 827 MB | 153 Mbps | 691 kbps | 6 ms | 74% | đạt |
+| 300 | 2392/2392 | **11%** | 1,43 lõi (72%, đỉnh 86%) | 1325 MB | 170 Mbps | — | 8 ms | 83% | **không** |
+
+**Một phòng chịu được 200 người**; ở 300 người mất gói 11%. Lúc đó LiveKit chưa hết CPU
+(72%), nhưng log có hàng nghìn dòng `could not get packet from bucket`: người nhận xin
+gửi lại gói (NACK) mà gói đã trôi khỏi bộ đệm, băng thông vào tăng từ 0,9 lên 3,1 Mbps vì
+gửi lại. Máy tạo tải cũng đã 83%, nên chưa tách được lỗi do LiveKit hay do bot. Kết luận
+an toàn: **giới hạn một phòng nằm trong khoảng 200–300 người** trên 2 lõi. Một app chat
+nội bộ hiếm khi có cuộc gọi trên 100 người, nên mức này dư.
 
 ### Quy luật chung: CPU theo băng thông ra
 
-Chi phí mỗi "luồng" khác nhau giữa các kịch bản (luồng 360p ở K2a nặng hơn luồng lớp
-thấp ở K3), nhưng gộp cả 8 mức hợp lệ của ba kịch bản thì CPU LiveKit bám theo
-**băng thông ra** khá sát (R² = 0,89):
+Chi phí mỗi "luồng" khác nhau giữa các kịch bản (luồng ở phòng 4 người nặng hơn luồng
+lớp thấp ở phòng đông), nhưng CPU LiveKit bám theo **băng thông ra** khá sát.
 
-    CPU (lõi) ≈ 0,15 + 0,0082 × Mbps ra   →   khoảng 1 lõi cho mỗi 120 Mbps chuyển tiếp
+- Lượt 1 (2 lõi), 8 mức hợp lệ: CPU ≈ 0,15 + 0,0082 × Mbps ra (R² = 0,89)
+- Lượt 2 (16 mức đạt, mọi kịch bản): CPU ≈ 0,08 + 0,0066 × Mbps ra (R² = 0,91)
 
-Giữ CPU ≤ 80%: 2 lõi ≈ 175 Mbps, 4 lõi ≈ 370 Mbps, 8 lõi ≈ 750 Mbps. Tức là với máy
-4–8 lõi, **cổng mạng và chi phí băng thông ra sẽ là giới hạn trước CPU**: cần
-khoảng 0,4–0,8 Gbps ổn định.
+Tức là **khoảng 1 lõi cho mỗi 110–150 Mbps chuyển tiếp**. Giữ CPU ≤ 80%: 2 lõi ≈ 175–
+220 Mbps, 4 lõi ≈ 370–470 Mbps, 8 lõi ≈ 750–950 Mbps. Với máy 4–8 lõi, **cổng mạng và
+chi phí băng thông ra sẽ là giới hạn trước CPU**: cần khoảng 0,4–0,9 Gbps ổn định.
 
 ## Kết quả K4: luồng điều khiển cuộc gọi nhóm
 
@@ -242,12 +354,30 @@ Hướng cải tiến (đo lại bằng đúng `run_k4.sh` để so trước/sau
 - Chỉ một worker chạy reconciler (khóa Redis / Leader Election), hoặc
 - Bật webhook LiveKit để phản ứng theo sự kiện, reconciler chỉ còn là lưới an toàn
 
-## Cần đo thêm
+## Kết luận so với mesh
 
-1. **Kaggle, chia lõi 1 + 3** (`--server-cpus 0 --bot-cpus 1-3 --keep-going`) cho
-   `uniform` và `mixed`: LiveKit chỉ có 1 lõi nên chạm 80% trước máy tạo tải. Có điểm
-   bão hòa thật để kiểm chứng phép suy ra, và có đủ mức hợp lệ cho `mixed`.
-2. **K3 lên 150, 200, 300 người** để tìm giới hạn một phòng.
-3. **K4 mức 80 cuộc với bot chia ra nhiều container**, để biết 33 bot không kết nối được
+| | Mesh (bảng cũ của Nhân) | SFU LiveKit (đo ở đây) |
+|---|---|---|
+| Nhiều phòng 4 người | hỏng ở 8 × 4 (máy người dùng hết CPU) | 1 lõi server: 14 × 4 vẫn đạt; 4 lõi ước 42–56 × 4 |
+| Mỗi người gửi | N − 1 luồng | 1 luồng (vài lớp simulcast) |
+| Phòng 8 / 16 người bật hết camera | mỗi người gửi 7 / 15 luồng, thực tế không chạy nổi | 1 phòng 16 người tốn 0,43 lõi server |
+| Phòng lớn | không khả thi trên vài chục người | 200 người đạt, mất gói 0% |
+| Download mỗi người ở phòng đông | tăng theo số người | ≈ 0,7 Mbps, không đổi từ 16 đến 200 người |
+| Chi phí đổi lại | không có server media | ≈ 1 lõi cho mỗi 110–150 Mbps chuyển tiếp, tăng tuyến tính |
+
+## Hạn chế của phép đo
+
+- Bot và LiveKit cùng máy, nói chuyện qua `localhost`: không đo được ảnh hưởng của mạng thật.
+- Bot phát ≈ 0,8 Mbps mỗi người dù chọn `high`; trình duyệt thật ở 720p có thể phát gấp
+  đôi đến ba lần.
+- Mỗi mức đo 1 lần, 180 s.
+- Cột "4 lõi" là ước tính từ số đo 1 lõi, chưa đo trực tiếp trên máy 4 lõi riêng cho LiveKit.
+
+## Cần đo thêm (tùy chọn)
+
+1. **K4 mức 80 cuộc với bot chia ra nhiều container**, để biết 33 bot không kết nối được
    là do bot hay do LiveKit.
-4. (Tùy chọn) K1 bằng Chrome thật, 4–8 người, bổ sung download và CPU trình duyệt cho bảng cũ.
+2. K1 bằng Chrome thật, 4–8 người, bổ sung download, CPU trình duyệt và độ trễ đầu cuối
+   cho bảng cũ; đồng thời kiểm tra bật/tắt camera, micro.
+3. Đo lại K4 sau khi sửa reconciler (Batch Query, Leader Election hoặc webhook) để có số
+   trước/sau.

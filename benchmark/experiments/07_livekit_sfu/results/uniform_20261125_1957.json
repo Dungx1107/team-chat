@@ -1,0 +1,233 @@
+{
+  "scenario": "uniform",
+  "started": "2026-11-25T19:57:15+00:00",
+  "machine": {
+    "cpus": 4,
+    "cpu_model": "x86_64",
+    "ram_gb": 31.3,
+    "host": "6575f6105fd9",
+    "server_cpus": "0",
+    "bot_cpus": "1-3"
+  },
+  "args": {
+    "scenario": "uniform",
+    "steps": "1 2 3 4",
+    "seconds": 180,
+    "stagger": 0.5,
+    "resolution": "medium",
+    "size": 16,
+    "camera_ratio": 0.6,
+    "mic_ratio": 1.0,
+    "large_cameras": 4,
+    "server_cpus": "0",
+    "bot_cpus": "1-3",
+    "keep_going": true,
+    "out": null
+  },
+  "livekit": "1.13.11",
+  "lk": "2.20.1",
+  "steps": [
+    {
+      "step": 1,
+      "calls": 1,
+      "participants": 16,
+      "cameras": 16,
+      "mics": 16,
+      "video_streams_forwarded": 240,
+      "audio_streams_forwarded": 240,
+      "calls_connected": 1,
+      "connect_seconds": 6.1,
+      "bots_reporting": 1,
+      "tracks_received": 480,
+      "tracks_expected": 480,
+      "tracks_ratio": 1.0,
+      "bot_errors": 0,
+      "subscriber_kbps_avg": 2960.0,
+      "server_in_mbps": 3.28,
+      "server_out_mbps": 46.34,
+      "loss_out_video_pct": null,
+      "loss_out_audio_pct": null,
+      "jitter_out_video_ms": 0.0,
+      "join_latency_ms": 5.903,
+      "server_cpu": 0.428,
+      "bots_cpu": 0.922,
+      "server_rss_mb": 259.428,
+      "server_cores_util": 43.339,
+      "bot_cores_util": 31.334,
+      "server_cpu_max": 0.47,
+      "bots_cpu_max": 0.98,
+      "server_rss_mb_max": 281.824,
+      "server_cores_util_max": 47.7,
+      "bot_cores_util_max": 33.667,
+      "subscriber_loss_pct": 0.0,
+      "fail_reasons": [],
+      "call_sizes": [
+        [
+          16,
+          16,
+          16
+        ]
+      ]
+    },
+    {
+      "step": 2,
+      "calls": 2,
+      "participants": 32,
+      "cameras": 32,
+      "mics": 32,
+      "video_streams_forwarded": 480,
+      "audio_streams_forwarded": 480,
+      "calls_connected": 2,
+      "connect_seconds": 6.6,
+      "bots_reporting": 2,
+      "tracks_received": 960,
+      "tracks_expected": 960,
+      "tracks_ratio": 1.0,
+      "bot_errors": 0,
+      "subscriber_kbps_avg": 2960.0,
+      "server_in_mbps": 6.56,
+      "server_out_mbps": 92.59,
+      "loss_out_video_pct": null,
+      "loss_out_audio_pct": null,
+      "jitter_out_video_ms": 0.0,
+      "join_latency_ms": 39.629,
+      "server_cpu": 0.78,
+      "bots_cpu": 1.734,
+      "server_rss_mb": 472.551,
+      "server_cores_util": 79.507,
+      "bot_cores_util": 60.077,
+      "server_cpu_max": 0.885,
+      "bots_cpu_max": 1.83,
+      "server_rss_mb_max": 515.879,
+      "server_cores_util_max": 89.8,
+      "bot_cores_util_max": 62.933,
+      "subscriber_loss_pct": 0.0,
+      "fail_reasons": [],
+      "call_sizes": [
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          16,
+          16,
+          16
+        ]
+      ]
+    },
+    {
+      "step": 3,
+      "calls": 3,
+      "participants": 48,
+      "cameras": 48,
+      "mics": 48,
+      "video_streams_forwarded": 720,
+      "audio_streams_forwarded": 720,
+      "calls_connected": 3,
+      "connect_seconds": 10.8,
+      "bots_reporting": 3,
+      "tracks_received": 1440,
+      "tracks_expected": 1440,
+      "tracks_ratio": 1.0,
+      "bot_errors": 0,
+      "subscriber_kbps_avg": 2993.3,
+      "server_in_mbps": 10.69,
+      "server_out_mbps": 142.78,
+      "loss_out_video_pct": null,
+      "loss_out_audio_pct": null,
+      "jitter_out_video_ms": 0.0,
+      "join_latency_ms": 156.28,
+      "server_cpu": 0.987,
+      "bots_cpu": 2.135,
+      "server_rss_mb": 776.037,
+      "server_cores_util": 100.0,
+      "bot_cores_util": 73.657,
+      "server_cpu_max": 0.995,
+      "bots_cpu_max": 2.255,
+      "server_rss_mb_max": 865.348,
+      "server_cores_util_max": 100.0,
+      "bot_cores_util_max": 77.3,
+      "subscriber_loss_pct": 0.001,
+      "fail_reasons": [
+        "CPU server 100%"
+      ],
+      "call_sizes": [
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          16,
+          16,
+          16
+        ]
+      ]
+    },
+    {
+      "step": 4,
+      "calls": 4,
+      "participants": 64,
+      "cameras": 64,
+      "mics": 64,
+      "video_streams_forwarded": 960,
+      "audio_streams_forwarded": 960,
+      "calls_connected": 4,
+      "connect_seconds": 20.3,
+      "bots_reporting": 4,
+      "tracks_received": 1920,
+      "tracks_expected": 1920,
+      "tracks_ratio": 1.0,
+      "bot_errors": 0,
+      "subscriber_kbps_avg": 3103.3,
+      "server_in_mbps": 17.5,
+      "server_out_mbps": 200.2,
+      "loss_out_video_pct": null,
+      "loss_out_audio_pct": null,
+      "jitter_out_video_ms": 0.0,
+      "join_latency_ms": 456.894,
+      "server_cpu": 0.984,
+      "bots_cpu": 2.103,
+      "server_rss_mb": 1190.694,
+      "server_cores_util": 100.0,
+      "bot_cores_util": 72.335,
+      "server_cpu_max": 0.994,
+      "bots_cpu_max": 2.244,
+      "server_rss_mb_max": 1278.148,
+      "server_cores_util_max": 100.0,
+      "bot_cores_util_max": 76.667,
+      "subscriber_loss_pct": 1.327,
+      "fail_reasons": [
+        "CPU server 100%"
+      ],
+      "call_sizes": [
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          16,
+          16,
+          16
+        ]
+      ]
+    }
+  ]
+}
