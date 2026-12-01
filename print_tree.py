@@ -35,6 +35,7 @@ IGNORED_DIRS = {
     # Khác
     ".DS_Store", "target", "out", "bin", "obj",
     ".terraform", ".serverless",
+    "05_cache_aside"
 }
 
 # Phần mở rộng file — bỏ qua mặc định (rác, log, cache)
