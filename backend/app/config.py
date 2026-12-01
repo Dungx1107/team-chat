@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # Cấu hình Redis cho Pub/Sub (WebSocket đa worker)
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    # Cấu hình Rate Limit (Chống spam)
+    RATE_LIMIT_MSG_PER_MINUTE: int = 60  # Số tin nhắn tối đa / 1 phút
+    RATE_LIMIT_UPLOAD_MB_PER_5M: float = 50.0  # Số MB tối đa upload / 5 phút
+
     # Cache-Aside cho đường đọc danh sách phòng (app/queries).
     # CACHE_BACKEND: "memory" (RAM của tiến trình, chỉ đúng khi chạy MỘT worker)
     #                hoặc "redis" (dùng chung REDIS_URL, đúng với nhiều worker).

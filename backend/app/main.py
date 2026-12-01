@@ -12,6 +12,7 @@ from app.infra.db.session import engine, Base
 import app.infra.db.models  # noqa: F401  -- nạp bảng vào metadata
 
 from app.api.middlewares.auth_middleware import AuthenticationMiddleware
+from app.api.middlewares.rate_limit_middleware import RateLimitMiddleware
 from app.api.routers import (
     auth_router,
     rooms_router,
@@ -49,10 +50,18 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# 1. Xác thực tập trung
+# 1. Rate Limit (Chạy ngay sau khi xác thực để có user_id)
+app.add_middleware(
+    RateLimitMiddleware,
+    redis_url=settings.REDIS_URL,
+    max_msg_per_minute=settings.RATE_LIMIT_MSG_PER_MINUTE,
+    max_upload_mb=settings.RATE_LIMIT_UPLOAD_MB_PER_5M
+)
+
+# 2. Xác thực tập trung
 app.add_middleware(AuthenticationMiddleware)
 
-# 2. CORS
+# 3. CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
