@@ -56,5 +56,6 @@ benchmark/experiments/*/data/
 *.jtl
 temp_html_*/
 temp_tokens_*.csv
+.csv
 
 
