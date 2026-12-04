@@ -54,13 +54,7 @@ Run B ghi nhận delivery 14,67% ở 50 user, 28,76% ở 200 user và 25,94% ở
 
 `DB_POOL_SIZE=20`, `DB_MAX_OVERFLOW=30` là giới hạn **mỗi worker** trong `backend/app/infra/db/session.py`; bốn worker có thể mở tới 4 × (20 + 30) = 200 kết nối pool/overflow trong điều kiện cực đại. PostgreSQL benchmark được chạy với `max_connections=300`. Đây là cấu hình trần, không đồng nghĩa mọi phép đo đã dùng hết pool.
 
-### 2.2. Redis cache không phải Redis Pub/Sub
-
-Tên `redis_cache.py` dễ gây nhầm: `backend/app/infra/cache/redis_cache.py` cài đặt `RedisCache` cho cache-aside (JSON, TTL, thống kê, circuit breaker 5 giây); file này **không** cài listener Pub/Sub và không có luồng phát sự kiện chat. Pub/Sub được triển khai ở `backend/app/infra/realtime/connection_manager.py`. `backend/app/api/dependencies.py` chọn `RedisCache` theo `CACHE_BACKEND` rồi bọc event publisher bằng `RoomCacheInvalidator`; decorator xóa cache summary/danh sách phòng phù hợp sau khi DB commit, sau đó chuyển sự kiện cho `ConnectionManager`.
-
-Không nên gộp hai cờ: `ENABLE_REDIS_PUBSUB` bật/tắt fan-out liên worker, còn `CACHE_ENABLED`/`CACHE_BACKEND` điều khiển cache. Các run benchmark A/B/C giữ Redis cache bật (`CACHE_ENABLED=true`, `CACHE_BACKEND=redis`); A/B tắt riêng Pub/Sub.
-
-### 2.3. Kênh, payload, publish và listener
+### 2.2. Kênh, payload, publish và listener
 
 `ConnectionManager.REDIS_CHANNEL` là kênh chung `teamchat.events`, không phải một channel riêng cho từng room. Mỗi worker tạo `_origin_id` bằng UUID, Redis async client (`redis.asyncio`), PubSub object và task listener. Payload JSON mang đích (`target`), tên event, payload nghiệp vụ, `origin_id` và trường định tuyến như `room_id`, `user_id`, `exclude_user`. Ví dụ cấu trúc room event:
 
@@ -81,7 +75,7 @@ Không nên gộp hai cờ: `ENABLE_REDIS_PUBSUB` bật/tắt fan-out liên work
 
 `publish_to_room()` dùng `_dispatch()` để đưa coroutine vào event loop bằng `asyncio.run_coroutine_threadsafe`. `MessageService` và route POST là đồng bộ, vì vậy call phát event được schedule chứ không được `await` tới khi tất cả WebSocket đã nhận frame. Redis Pub/Sub là kênh transient, không có lưu trữ/replay: khi subscriber rớt hoặc Redis publish thất bại, sự kiện có thể mất. Trong code hiện tại `_publish_redis()` ghi warning khi publish lỗi; exception bên ngoài vòng listener được log rồi listener kết thúc. Không có vòng reconnect tự động trong `_listen_redis()`.
 
-### 2.4. Vòng đời worker và luồng gửi tin nhắn
+### 2.3. Vòng đời worker và luồng gửi tin nhắn
 
 `backend/app/main.py` dùng event `startup`/`shutdown` của FastAPI. Mỗi worker bind event loop vào `connection_manager`; khi flag bật, `startup()` mở Redis, subscribe kênh và tạo task `_listen_redis()`. Lúc shutdown, listener bị cancel, PubSub unsubscribe/close và Redis client đóng. Đây là lifecycle riêng của từng worker Uvicorn.
 
@@ -135,6 +129,79 @@ Một POST hợp lệ kỳ vọng tạo một lượt `message.created` tới m�
 `bench_pubsub.py` giữ tải vòng hở (server chậm không làm giảm tốc độ phát), đánh dấu nội dung `bench|run|room|sender|seq|time`, mở WS, subscribe phòng và đếm các receiver kỳ vọng/nhận được/trùng. Các lần đo stress dùng warmup 5 giây, hold 20–30 giây, drain 5 giây, rest 10–15 giây. Run cũ `A_1w_no_redis.json` là preset `chat`, 10 giây warmup/60 giây hold/10 giây drain, nên không gộp số liệu nó với stress. Các phép đo ban đầu dùng 4 generator processes; C high tăng lên 8. Generator được chia process để tránh trở thành nút thắt; `generator_saturated` được đánh dấu khi p99 event-loop lag >100 ms. JSON các run chính ghi generator không saturated. Script khuyến nghị `ulimit -n 65535` cho **máy phát tải** khi đo 1.000+ kết nối; nó kiểm tra RLIMIT của generator, không tự cấu hình hay đo RLIMIT trong container backend.
 
 Ngưỡng bão hòa trong benchmark: e2e p95 >1.000 ms, delivery <99%, lỗi POST >1% hoặc lỗi/ngắt WS. Bất kỳ bảng e2e nào tại mức delivery thấp chỉ mô tả các frame đã nhận, không đại diện cho trải nghiệm của toàn bộ recipient.
+
+### 3.4. Lệnh thực thi 3 kịch bản benchmark
+
+Toàn bộ các kịch bản đều chạy trên môi trường Docker tách biệt (`docker-compose.bench.yml`) và tăng giới hạn mở file descriptor của tiến trình phát tải (`ulimit -n 65535`).
+
+#### Kịch bản A: 1 Worker, không Redis Pub/Sub (`A_1w_no_redis`)
+
+- **Mục tiêu:** Xác định ngưỡng chịu tải tối đa và điểm sập của tiến trình đơn.
+- **Lệnh thực thi:**
+
+```bash
+# 1. Khởi động backend với 1 worker, tắt Redis Pub/Sub
+BENCH_WORKERS=1 BENCH_ENABLE_REDIS_PUBSUB=false docker compose -f docker-compose.bench.yml up -d --force-recreate
+
+# 2. Chạy đo tải dải quanh ngưỡng bão hòa (700 -> 1000 user)
+ulimit -n 65535
+
+python benchmark/bench_pubsub.py --variant A_1w_no_redis --backend-workers 1 \
+  --preset stress --event-name message.created --steps 700 800 900 950 1000 \
+  --warmup-s 5 --hold-s 30 --drain-s 5 --rest-s 10 \
+  --containers teamchat_bench --redis-container teamchat_bench_redis --db-container teamchat_bench_db \
+  --out benchmark/experiments/01_redis_pubsub/results/no_redis_1_worker/A_1w_no_redis.json
+```
+
+#### Kịch bản B: 4 Workers, không Redis Pub/Sub (`B_4w_no_redis`)
+
+- **Mục tiêu:** Đánh giá hiện tượng phân mảnh trạng thái WebSocket trong RAM giữa 4 tiến trình độc lập, dẫn đến suy giảm tỷ lệ giao nhận tin nhắn liên worker.
+- **Lệnh thực thi:**
+
+```bash
+# 1. Khởi động backend với 4 workers, vẫn tắt Redis Pub/Sub
+BENCH_WORKERS=4 BENCH_ENABLE_REDIS_PUBSUB=false docker compose -f docker-compose.bench.yml up -d --force-recreate
+
+# 2. Chạy đo tỷ lệ giao nhận tin trên các bậc đại diện (50 -> 600 user)
+ulimit -n 65535
+
+python benchmark/bench_pubsub.py --variant B_4w_no_redis --backend-workers 4 \
+  --preset stress --event-name message.created --steps 50 200 600 \
+  --warmup-s 5 --hold-s 30 --drain-s 5 --rest-s 10 \
+  --containers teamchat_bench --redis-container teamchat_bench_redis --db-container teamchat_bench_db \
+  --out benchmark/experiments/01_redis_pubsub/results/no_redis_4_worker/B_4w_no_redis.json
+```
+
+#### Kịch bản C: 4 Workers, bật Redis Pub/Sub (`C_4w_redis` và `C_4w_redis_high`)
+
+- **Mục tiêu:** Kiểm chứng khả năng khôi phục fan-out liên worker và xác định ngưỡng bão hòa mới khi mở rộng dữ liệu seed lên 5.000 user.
+- **Lệnh thực thi:**
+
+```bash
+# 1. Mở rộng seed lên 5.000 user (100 nhóm x 50 người)
+docker compose -f docker-compose.bench.yml run --rm backend python /benchmark/shared/seed_data.py --groups 100 --group-size 50
+
+# 2. Khởi động 4 workers và bật Redis Pub/Sub
+BENCH_WORKERS=4 BENCH_ENABLE_REDIS_PUBSUB=true docker compose -f docker-compose.bench.yml up -d --force-recreate
+
+# 3. Chạy đo tải dải trung (950 -> 2000 user)
+ulimit -n 65535
+
+python benchmark/bench_pubsub.py --variant C_4w_redis --backend-workers 4 \
+  --preset stress --event-name message.created --steps 950 1200 1500 2000 \
+  --warmup-s 5 --hold-s 30 --drain-s 5 --rest-s 15 \
+  --containers teamchat_bench --redis-container teamchat_bench_redis --db-container teamchat_bench_db \
+  --out benchmark/experiments/01_redis_pubsub/results/redis_4_worker/C_4w_redis.json
+
+# 4. Chạy ép tải dải cao (2500 -> 4500 user) với 8 tiến trình phát tải
+python benchmark/bench_pubsub.py --variant C_4w_redis_high --backend-workers 4 \
+  --preset stress --event-name message.created --steps 2500 3000 3500 4000 4500 \
+  --procs 8 --warmup-s 5 --hold-s 20 --drain-s 5 --rest-s 15 \
+  --containers teamchat_bench --redis-container teamchat_bench_redis --db-container teamchat_bench_db \
+  --out benchmark/experiments/01_redis_pubsub/results/redis_4_worker/C_4w_redis_high.json
+```
+
+> **Lưu ý:** Các mức tải và kết quả giao nhận trong từng kịch bản cần được đánh giá dựa trên dữ liệu benchmark thực tế. Không nên mặc định kịch bản B mất chính xác 75% lượt nhận hoặc kịch bản C đạt 100% delivery trước khi thực hiện đo đạc.
 
 ## 4. Kết quả và phân tích
 

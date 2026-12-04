@@ -1,0 +1,63 @@
+{
+  "finished_at": "2026-12-04T08:02:40+00:00",
+  "workers_detected": 4,
+  "settings": {
+    "base_url": "http://localhost:8001",
+    "email": "user1@benchmark.com",
+    "room_id": 1,
+    "limit": 60,
+    "upload_limit_mb": 50.0,
+    "file_mb": 15.0,
+    "redis_container": "teamchat_bench_redis",
+    "backend_container": "teamchat_bench_backend",
+    "with_redis_down": false,
+    "out": "benchmark/experiments/08_rate_limit/results/multiworker_limit.json"
+  },
+  "results": [
+    {
+      "test": "T1 chat nhiều worker",
+      "result": "PASS",
+      "detail": "gửi 100, lọt qua giới hạn 60 (cần đúng 60), chặn 40, lỗi mạng 0"
+    },
+    {
+      "test": "T1b Retry-After",
+      "result": "PASS",
+      "detail": "40 phản hồi 429, mẫu: ['60', '60', '60']"
+    },
+    {
+      "test": "T2 TTL + bộ đếm",
+      "result": "PASS",
+      "detail": "TTL=60s, bộ đếm=100 (cần = 100 request)"
+    },
+    {
+      "test": "T3 key mất TTL",
+      "result": "PASS",
+      "detail": "trạng thái 429, TTL sau request = 60s (cần > 0, bản cũ để -1)"
+    },
+    {
+      "test": "T3b hết cửa sổ",
+      "result": "PASS",
+      "detail": "sau khi key hết hạn, trạng thái 201 (cần khác 429)"
+    },
+    {
+      "test": "T4 race upload",
+      "result": "PASS",
+      "detail": "gửi đồng thời 6 tệp 15.0 MB, lọt qua 3 (cần đúng 3), trạng thái [201, 201, 201, 429, 429, 429]"
+    },
+    {
+      "test": "T5a chunked hợp lệ",
+      "result": "PASS",
+      "detail": "trạng thái 201 (cần 201 = router nhận đủ body), bộ đếm 5243061 byte (cần 5243061)"
+    },
+    {
+      "test": "T5b chunked quá trần",
+      "result": "PASS",
+      "detail": "trạng thái 413 sau 0.0s (cần 413 hoặc server cắt kết nối)"
+    },
+    {
+      "test": "T6 Redis sập",
+      "result": "SKIP",
+      "detail": "bỏ qua (thêm --with-redis-down để chạy)"
+    }
+  ]
+}
