@@ -1,0 +1,801 @@
+{
+  "variant": "C_4w_redis",
+  "note": "",
+  "finished_at": "2026-12-04T06:44:23+00:00",
+  "scenario": {
+    "preset": "stress",
+    "rooms_per_group": 1,
+    "senders_per_room": 5,
+    "msgs_per_sender_min": 60,
+    "group_size": 50,
+    "exclude_sender": false,
+    "arrival_model": "poisson, open-loop",
+    "ws_url": "ws://localhost:8001/ws?token={token}",
+    "subscribe_msg": "{\"action\":\"subscribe\",\"room_id\":{room_id}}",
+    "warmup_s": 5.0,
+    "hold_s": 30.0,
+    "drain_s": 5.0,
+    "connect_rate": 100,
+    "post_timeout_s": 30,
+    "thresholds": {
+      "p95_ms": 1000,
+      "min_delivery": 0.99,
+      "max_post_error_pct": 1.0
+    }
+  },
+  "environment": {
+    "host_os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "host_cpu_count": 12,
+    "host_mem_gb": 24.4,
+    "python": "3.14.4",
+    "backend_workers_declared": 4,
+    "docker_ncpu": 12,
+    "docker_mem_gb": 24.4,
+    "containers": {
+      "teamchat_bench_backend": {
+        "image": "team-chat-bench-backend",
+        "cmd": [
+          "sh",
+          "-c",
+          "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4"
+        ],
+        "entrypoint": null,
+        "env_perf": [
+          "CACHE_ENABLED=true",
+          "STORAGE_BACKEND=local",
+          "CACHE_BACKEND=redis",
+          "DB_POOL_SIZE=20",
+          "DB_MAX_OVERFLOW=30",
+          "CACHE_TTL_SECONDS=60"
+        ],
+        "cpu_limit": null,
+        "mem_limit_mb": null
+      },
+      "teamchat_bench_db": {
+        "image": "postgres:16-alpine",
+        "cmd": [
+          "postgres",
+          "-c",
+          "shared_preload_libraries=pg_stat_statements",
+          "-c",
+          "pg_stat_statements.track=all",
+          "-c",
+          "max_connections=300"
+        ],
+        "entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "env_perf": [],
+        "cpu_limit": null,
+        "mem_limit_mb": null
+      },
+      "teamchat_bench_redis": {
+        "image": "redis:7-alpine",
+        "cmd": [
+          "redis-server"
+        ],
+        "entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "env_perf": [],
+        "cpu_limit": null,
+        "mem_limit_mb": null
+      }
+    },
+    "git_commit": "b744184+dirty"
+  },
+  "generator_procs": 4,
+  "seed": {
+    "layout": {
+      "groups": 40,
+      "group_size": 50,
+      "rooms_per_group": 10,
+      "messages": 250,
+      "attachments": 5
+    },
+    "random_seed": 42,
+    "password": "Bench@12345",
+    "created_at": "2026-12-04T02:16:09Z",
+    "counts": {
+      "users": 2000,
+      "rooms": 400,
+      "memberships": 20000,
+      "messages": 100000,
+      "attachments": 2000
+    }
+  },
+  "results": [
+    {
+      "users": 950,
+      "plan": {
+        "users": 950,
+        "groups": 19,
+        "ws_connections": 950,
+        "active_rooms": 19,
+        "subscribers_per_room": 50,
+        "senders": 95,
+        "sends_per_sender_per_min": 60,
+        "avg_sends_per_user_per_min": 6.0,
+        "frames_received_per_user_per_min": 300,
+        "planned_post_per_s": 95.0,
+        "planned_deliveries_per_s": 4750.0
+      },
+      "post": {
+        "attempted": 2922,
+        "ok": 2922,
+        "error_pct": 0.0,
+        "offered_per_s": 97.4,
+        "ok_per_s": 97.4,
+        "ok_ms": {
+          "n": 2922,
+          "mean": 12.5,
+          "p50": 10.8,
+          "p95": 24.7,
+          "p99": 33.5,
+          "max": 49.9
+        },
+        "err_ms": {
+          "n": 0
+        },
+        "errors": {},
+        "raw_errors": {}
+      },
+      "delivery": {
+        "expected": 146100,
+        "delivered": 146100,
+        "missing": 0,
+        "ratio": 1.0,
+        "loss_ratio": 0.0,
+        "duplicates": 0,
+        "dup_ratio": 0.0,
+        "msgs_with_zero_delivery": 0,
+        "out_of_order": 71,
+        "ordering_accuracy": 0.9995,
+        "delivered_per_s": 4870.0,
+        "events": {
+          "message.created": 168400,
+          "room.summary_updated": 168400
+        },
+        "dup_gap_ms": {
+          "n": 0
+        },
+        "sender_got_own": "2922/2922"
+      },
+      "e2e_ms": {
+        "n": 146100,
+        "mean": 11.5,
+        "p50": 9.9,
+        "p95": 23.5,
+        "p99": 32.0,
+        "max": 47.0
+      },
+      "fanout_spread_ms": {
+        "n": 2922,
+        "mean": 2.0,
+        "p50": 1.8,
+        "p95": 3.1,
+        "p99": 5.1,
+        "max": 7.2
+      },
+      "ws": {
+        "target": 950,
+        "connected": 950,
+        "connect_failed": 0,
+        "dropped": 0,
+        "frames_total": 363881,
+        "frames_other": 27081,
+        "connect_errors": {}
+      },
+      "generator": {
+        "procs": 4,
+        "loop_lag_p99_ms": 2.1,
+        "loop_lag_max_ms": 3.0,
+        "generator_saturated": false
+      },
+      "resources": {
+        "teamchat_bench_backend": {
+          "samples": 15,
+          "cpu_avg_pct": 96.3,
+          "cpu_max_pct": 108.1,
+          "mem_avg_mb": 504.4,
+          "mem_max_mb": 505.0,
+          "net_rx_mb": 47.5,
+          "net_tx_mb": 212.0
+        },
+        "teamchat_bench_db": {
+          "samples": 15,
+          "cpu_avg_pct": 22.3,
+          "cpu_max_pct": 24.3,
+          "mem_avg_mb": 69.4,
+          "mem_max_mb": 74.3,
+          "net_rx_mb": 17.15,
+          "net_tx_mb": 12.85
+        },
+        "teamchat_bench_redis": {
+          "samples": 15,
+          "cpu_avg_pct": 2.1,
+          "cpu_max_pct": 2.4,
+          "mem_avg_mb": 5.8,
+          "mem_max_mb": 6.4,
+          "net_rx_mb": 6.78,
+          "net_tx_mb": 18.86
+        },
+        "host": {
+          "samples": 15,
+          "cpu_avg_pct": 15.1,
+          "cpu_max_pct": 16.3,
+          "mem_avg_mb": 10996.7,
+          "mem_max_mb": 11036.1,
+          "net_rx_mb": 0.0,
+          "net_tx_mb": 0.0
+        }
+      },
+      "redis": {
+        "total_commands_processed": 15761,
+        "total_net_input_bytes": 5846378,
+        "total_net_output_bytes": 22132594,
+        "total_connections_received": 74
+      },
+      "db_connections": {
+        "before": 5,
+        "after": 15
+      },
+      "saturated": false,
+      "saturated_reasons": [],
+      "diagnosis": [
+        "Nội dung tin xuất hiện trong 2 loại event {'message.created': 168400, 'room.summary_updated': 168400}: đây là các event KHÁC nhau cùng mang nội dung (vd tin mới + cập nhật phòng), không phải trùng. Dùng --event-name để chỉ đo đúng event tin nhắn."
+      ],
+      "server_health": {
+        "before": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        },
+        "after": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        }
+      }
+    },
+    {
+      "users": 1200,
+      "plan": {
+        "users": 1200,
+        "groups": 24,
+        "ws_connections": 1200,
+        "active_rooms": 24,
+        "subscribers_per_room": 50,
+        "senders": 120,
+        "sends_per_sender_per_min": 60,
+        "avg_sends_per_user_per_min": 6.0,
+        "frames_received_per_user_per_min": 300,
+        "planned_post_per_s": 120.0,
+        "planned_deliveries_per_s": 6000.0
+      },
+      "post": {
+        "attempted": 3633,
+        "ok": 3633,
+        "error_pct": 0.0,
+        "offered_per_s": 121.1,
+        "ok_per_s": 121.1,
+        "ok_ms": {
+          "n": 3633,
+          "mean": 12.3,
+          "p50": 11.0,
+          "p95": 18.7,
+          "p99": 30.3,
+          "max": 103.0
+        },
+        "err_ms": {
+          "n": 0
+        },
+        "errors": {},
+        "raw_errors": {}
+      },
+      "delivery": {
+        "expected": 181650,
+        "delivered": 181650,
+        "missing": 0,
+        "ratio": 1.0,
+        "loss_ratio": 0.0,
+        "duplicates": 0,
+        "dup_ratio": 0.0,
+        "msgs_with_zero_delivery": 0,
+        "out_of_order": 153,
+        "ordering_accuracy": 0.9992,
+        "delivered_per_s": 6055.0,
+        "events": {
+          "message.created": 210050,
+          "room.summary_updated": 210050
+        },
+        "dup_gap_ms": {
+          "n": 0
+        },
+        "sender_got_own": "3633/3633"
+      },
+      "e2e_ms": {
+        "n": 181650,
+        "mean": 11.3,
+        "p50": 10.1,
+        "p95": 17.6,
+        "p99": 30.1,
+        "max": 101.4
+      },
+      "fanout_spread_ms": {
+        "n": 3633,
+        "mean": 2.2,
+        "p50": 1.9,
+        "p95": 3.1,
+        "p99": 5.1,
+        "max": 75.8
+      },
+      "ws": {
+        "target": 1200,
+        "connected": 1200,
+        "connect_failed": 0,
+        "dropped": 0,
+        "frames_total": 454305,
+        "frames_other": 34205,
+        "connect_errors": {}
+      },
+      "generator": {
+        "procs": 4,
+        "loop_lag_p99_ms": 2.0,
+        "loop_lag_max_ms": 2.3,
+        "generator_saturated": false
+      },
+      "resources": {
+        "teamchat_bench_backend": {
+          "samples": 15,
+          "cpu_avg_pct": 116.4,
+          "cpu_max_pct": 140.2,
+          "mem_avg_mb": 525.1,
+          "mem_max_mb": 525.8,
+          "net_rx_mb": 58.8,
+          "net_tx_mb": 264.0
+        },
+        "teamchat_bench_db": {
+          "samples": 15,
+          "cpu_avg_pct": 26.4,
+          "cpu_max_pct": 29.5,
+          "mem_avg_mb": 77.6,
+          "mem_max_mb": 79.8,
+          "net_rx_mb": 21.3,
+          "net_tx_mb": 16.0
+        },
+        "teamchat_bench_redis": {
+          "samples": 15,
+          "cpu_avg_pct": 2.4,
+          "cpu_max_pct": 2.7,
+          "mem_avg_mb": 6.1,
+          "mem_max_mb": 6.6,
+          "net_rx_mb": 8.3,
+          "net_tx_mb": 23.4
+        },
+        "host": {
+          "samples": 15,
+          "cpu_avg_pct": 17.8,
+          "cpu_max_pct": 20.7,
+          "mem_avg_mb": 11114.4,
+          "mem_max_mb": 11189.0,
+          "net_rx_mb": 0.0,
+          "net_tx_mb": 0.0
+        }
+      },
+      "redis": {
+        "total_commands_processed": 18965,
+        "total_net_input_bytes": 7198100,
+        "total_net_output_bytes": 27263691,
+        "total_connections_received": 38
+      },
+      "db_connections": {
+        "before": 15,
+        "after": 17
+      },
+      "saturated": false,
+      "saturated_reasons": [],
+      "diagnosis": [
+        "Nội dung tin xuất hiện trong 2 loại event {'message.created': 210050, 'room.summary_updated': 210050}: đây là các event KHÁC nhau cùng mang nội dung (vd tin mới + cập nhật phòng), không phải trùng. Dùng --event-name để chỉ đo đúng event tin nhắn."
+      ],
+      "server_health": {
+        "before": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        },
+        "after": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        }
+      }
+    },
+    {
+      "users": 1500,
+      "plan": {
+        "users": 1500,
+        "groups": 30,
+        "ws_connections": 1500,
+        "active_rooms": 30,
+        "subscribers_per_room": 50,
+        "senders": 150,
+        "sends_per_sender_per_min": 60,
+        "avg_sends_per_user_per_min": 6.0,
+        "frames_received_per_user_per_min": 300,
+        "planned_post_per_s": 150.0,
+        "planned_deliveries_per_s": 7500.0
+      },
+      "post": {
+        "attempted": 4503,
+        "ok": 4503,
+        "error_pct": 0.0,
+        "offered_per_s": 150.1,
+        "ok_per_s": 150.1,
+        "ok_ms": {
+          "n": 4503,
+          "mean": 13.0,
+          "p50": 11.7,
+          "p95": 20.9,
+          "p99": 29.3,
+          "max": 121.4
+        },
+        "err_ms": {
+          "n": 0
+        },
+        "errors": {},
+        "raw_errors": {}
+      },
+      "delivery": {
+        "expected": 225150,
+        "delivered": 225150,
+        "missing": 0,
+        "ratio": 1.0,
+        "loss_ratio": 0.0,
+        "duplicates": 0,
+        "dup_ratio": 0.0,
+        "msgs_with_zero_delivery": 0,
+        "out_of_order": 448,
+        "ordering_accuracy": 0.998,
+        "delivered_per_s": 7505.0,
+        "events": {
+          "message.created": 262800,
+          "room.summary_updated": 262800
+        },
+        "dup_gap_ms": {
+          "n": 0
+        },
+        "sender_got_own": "4503/4503"
+      },
+      "e2e_ms": {
+        "n": 225150,
+        "mean": 12.0,
+        "p50": 10.8,
+        "p95": 19.4,
+        "p99": 27.7,
+        "max": 121.2
+      },
+      "fanout_spread_ms": {
+        "n": 4503,
+        "mean": 2.3,
+        "p50": 2.0,
+        "p95": 3.2,
+        "p99": 4.4,
+        "max": 81.4
+      },
+      "ws": {
+        "target": 1500,
+        "connected": 1500,
+        "connect_failed": 0,
+        "dropped": 0,
+        "frames_total": 568359,
+        "frames_other": 42759,
+        "connect_errors": {}
+      },
+      "generator": {
+        "procs": 4,
+        "loop_lag_p99_ms": 2.0,
+        "loop_lag_max_ms": 11.5,
+        "generator_saturated": false
+      },
+      "resources": {
+        "teamchat_bench_backend": {
+          "samples": 15,
+          "cpu_avg_pct": 147.9,
+          "cpu_max_pct": 175.0,
+          "mem_avg_mb": 546.3,
+          "mem_max_mb": 546.7,
+          "net_rx_mb": 72.0,
+          "net_tx_mb": 327.0
+        },
+        "teamchat_bench_db": {
+          "samples": 15,
+          "cpu_avg_pct": 33.9,
+          "cpu_max_pct": 40.8,
+          "mem_avg_mb": 87.7,
+          "mem_max_mb": 90.5,
+          "net_rx_mb": 26.6,
+          "net_tx_mb": 19.8
+        },
+        "teamchat_bench_redis": {
+          "samples": 15,
+          "cpu_avg_pct": 2.9,
+          "cpu_max_pct": 3.2,
+          "mem_avg_mb": 6.6,
+          "mem_max_mb": 7.0,
+          "net_rx_mb": 10.1,
+          "net_tx_mb": 29.2
+        },
+        "host": {
+          "samples": 15,
+          "cpu_avg_pct": 21.7,
+          "cpu_max_pct": 25.0,
+          "mem_avg_mb": 11172.5,
+          "mem_max_mb": 11239.1,
+          "net_rx_mb": 0.0,
+          "net_tx_mb": 0.0
+        }
+      },
+      "redis": {
+        "total_commands_processed": 23735,
+        "total_net_input_bytes": 9044762,
+        "total_net_output_bytes": 34283156,
+        "total_connections_received": 20
+      },
+      "db_connections": {
+        "before": 17,
+        "after": 20
+      },
+      "saturated": false,
+      "saturated_reasons": [],
+      "diagnosis": [
+        "Nội dung tin xuất hiện trong 2 loại event {'message.created': 262800, 'room.summary_updated': 262800}: đây là các event KHÁC nhau cùng mang nội dung (vd tin mới + cập nhật phòng), không phải trùng. Dùng --event-name để chỉ đo đúng event tin nhắn."
+      ],
+      "server_health": {
+        "before": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        },
+        "after": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        }
+      }
+    },
+    {
+      "users": 2000,
+      "plan": {
+        "users": 2000,
+        "groups": 40,
+        "ws_connections": 2000,
+        "active_rooms": 40,
+        "subscribers_per_room": 50,
+        "senders": 200,
+        "sends_per_sender_per_min": 60,
+        "avg_sends_per_user_per_min": 6.0,
+        "frames_received_per_user_per_min": 300,
+        "planned_post_per_s": 200.0,
+        "planned_deliveries_per_s": 10000.0
+      },
+      "post": {
+        "attempted": 5903,
+        "ok": 5903,
+        "error_pct": 0.0,
+        "offered_per_s": 196.77,
+        "ok_per_s": 196.77,
+        "ok_ms": {
+          "n": 5903,
+          "mean": 15.3,
+          "p50": 13.4,
+          "p95": 26.3,
+          "p99": 35.4,
+          "max": 172.0
+        },
+        "err_ms": {
+          "n": 0
+        },
+        "errors": {},
+        "raw_errors": {}
+      },
+      "delivery": {
+        "expected": 295150,
+        "delivered": 295150,
+        "missing": 0,
+        "ratio": 1.0,
+        "loss_ratio": 0.0,
+        "duplicates": 0,
+        "dup_ratio": 0.0,
+        "msgs_with_zero_delivery": 0,
+        "out_of_order": 761,
+        "ordering_accuracy": 0.9974,
+        "delivered_per_s": 9838.3,
+        "events": {
+          "message.created": 345450,
+          "room.summary_updated": 345450
+        },
+        "dup_gap_ms": {
+          "n": 0
+        },
+        "sender_got_own": "5903/5903"
+      },
+      "e2e_ms": {
+        "n": 295150,
+        "mean": 14.2,
+        "p50": 12.4,
+        "p95": 24.5,
+        "p99": 34.4,
+        "max": 171.7
+      },
+      "fanout_spread_ms": {
+        "n": 5903,
+        "mean": 2.7,
+        "p50": 2.2,
+        "p95": 3.7,
+        "p99": 5.6,
+        "max": 102.8
+      },
+      "ws": {
+        "target": 2000,
+        "connected": 2000,
+        "connect_failed": 0,
+        "dropped": 0,
+        "frames_total": 748265,
+        "frames_other": 57365,
+        "connect_errors": {}
+      },
+      "generator": {
+        "procs": 4,
+        "loop_lag_p99_ms": 2.0,
+        "loop_lag_max_ms": 3.7,
+        "generator_saturated": false
+      },
+      "resources": {
+        "teamchat_bench_backend": {
+          "samples": 15,
+          "cpu_avg_pct": 194.3,
+          "cpu_max_pct": 215.4,
+          "mem_avg_mb": 560.4,
+          "mem_max_mb": 561.1,
+          "net_rx_mb": 94.0,
+          "net_tx_mb": 430.0
+        },
+        "teamchat_bench_db": {
+          "samples": 15,
+          "cpu_avg_pct": 44.3,
+          "cpu_max_pct": 48.7,
+          "mem_avg_mb": 98.2,
+          "mem_max_mb": 101.7,
+          "net_rx_mb": 35.6,
+          "net_tx_mb": 25.8
+        },
+        "teamchat_bench_redis": {
+          "samples": 15,
+          "cpu_avg_pct": 3.5,
+          "cpu_max_pct": 3.8,
+          "mem_avg_mb": 6.6,
+          "mem_max_mb": 7.3,
+          "net_rx_mb": 13.0,
+          "net_tx_mb": 38.0
+        },
+        "host": {
+          "samples": 15,
+          "cpu_avg_pct": 28.8,
+          "cpu_max_pct": 31.5,
+          "mem_avg_mb": 11261.8,
+          "mem_max_mb": 11322.0,
+          "net_rx_mb": 0.0,
+          "net_tx_mb": 0.0
+        }
+      },
+      "redis": {
+        "total_commands_processed": 31793,
+        "total_net_input_bytes": 12043914,
+        "total_net_output_bytes": 45684091,
+        "total_connections_received": 13
+      },
+      "db_connections": {
+        "before": 20,
+        "after": 23
+      },
+      "saturated": false,
+      "saturated_reasons": [],
+      "diagnosis": [
+        "Nội dung tin xuất hiện trong 2 loại event {'message.created': 345450, 'room.summary_updated': 345450}: đây là các event KHÁC nhau cùng mang nội dung (vd tin mới + cập nhật phòng), không phải trùng. Dùng --event-name để chỉ đo đúng event tin nhắn."
+      ],
+      "server_health": {
+        "before": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        },
+        "after": {
+          "status": "ok",
+          "service": "team-chat-api",
+          "version": "2.0.0",
+          "online_users": 0,
+          "cache": {
+            "backend": "redis",
+            "hits": 0,
+            "misses": 0,
+            "hit_rate": null,
+            "requests": 0,
+            "full_hits": 0,
+            "full_hit_rate": null
+          }
+        }
+      }
+    }
+  ]
+}

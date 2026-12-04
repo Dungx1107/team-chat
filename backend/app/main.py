@@ -84,7 +84,8 @@ app.include_router(ws_router)  # /ws không nằm dưới /api
 async def on_startup():
     """Gắn event loop chính và khởi tạo kết nối Redis."""
     connection_manager.bind_loop(asyncio.get_running_loop())
-    await connection_manager.startup()  # <-- Thêm dòng này để bật Redis
+    if settings.ENABLE_REDIS_PUBSUB:
+        await connection_manager.startup()
     app.state.group_reconciler = None
     if settings.livekit_configured:
         from app.infra.media.reconciler import reconcile_groups

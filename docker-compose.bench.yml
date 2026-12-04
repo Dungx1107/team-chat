@@ -62,14 +62,19 @@ services:
       DB_MAX_OVERFLOW: ${BENCH_DB_MAX_OVERFLOW:-30}
       BENCH_ALLOW_REMOTE_DB: ${BENCH_ALLOW_REMOTE_DB:-}
       BENCH_PROD_DB_REF: ${BENCH_PROD_DB_REF:-}
+
       REDIS_URL: redis://redis:6379/1  # Dùng DB 1 để tách biệt với production
+      ENABLE_REDIS_PUBSUB: ${BENCH_ENABLE_REDIS_PUBSUB:-true}
       JWT_SECRET_KEY: bench-only-secret-never-use-in-production-0123456789
+
       STORAGE_BACKEND: local
       UPLOAD_DIR: /app/uploads
+
       # Đo trước/sau Cache-Aside: BENCH_CACHE_ENABLED=false docker compose -f docker-compose.bench.yml up -d
       CACHE_ENABLED: ${BENCH_CACHE_ENABLED:-true}
       CACHE_TTL_SECONDS: ${BENCH_CACHE_TTL:-60}
       CACHE_BACKEND: ${BENCH_CACHE_BACKEND:-redis}
+
       # Chỉ nhận cấu hình LiveKit; DB/JWT/Storage benchmark vẫn tách production.
       LIVEKIT_DEPLOYMENT: self-hosted
       LIVEKIT_URL: ${BENCH_LIVEKIT_URL:-ws://127.0.0.1:7880}
@@ -78,6 +83,7 @@ services:
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
       LIVEKIT_ROOM_PREFIX: ${LIVEKIT_ROOM_PREFIX:-teamchat-call-}
       GROUP_CALL_MAX_PARTICIPANTS: ${GROUP_CALL_MAX_PARTICIPANTS:-0}
+
     # Số worker đổi được để đo cải tiến nhiều worker (Redis Pub/Sub)
     command: sh -c "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${BENCH_WORKERS:-1}"
     ports:

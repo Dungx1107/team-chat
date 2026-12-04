@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     # Cấu hình Redis cho Pub/Sub (WebSocket đa worker)
     REDIS_URL: str = "redis://localhost:6379/0"
+    ENABLE_REDIS_PUBSUB: bool = True
 
     # Cấu hình Rate Limit (Chống spam)
     RATE_LIMIT_MSG_PER_MINUTE: int = 60  # Số tin nhắn tối đa / 1 phút
