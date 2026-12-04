@@ -1,6 +1,7 @@
 from typing import BinaryIO, List, Optional, Tuple
 from app.domain.interfaces import IRoomRepository, IUserRepository, IEventPublisher, IFileStorage
 from app.domain.interfaces.event_publisher import NullEventPublisher
+from app.domain.interfaces.unit_of_work import UnitOfWorkFactory
 from app.domain.models import Room, RoomMember, User
 
 
@@ -17,11 +18,14 @@ class RoomService:
         user_repo: Optional[IUserRepository] = None,
         event_publisher: Optional[IEventPublisher] = None,
         file_storage: Optional[IFileStorage] = None,
+        *,
+        unit_of_work_factory: UnitOfWorkFactory,
     ):
         self.room_repo = room_repo
         self.user_repo = user_repo
         self.events = event_publisher or NullEventPublisher()
         self.file_storage = file_storage
+        self.unit_of_work_factory = unit_of_work_factory
 
     # ---------- Kiểm tra quyền dùng chung ----------
 
@@ -61,16 +65,18 @@ class RoomService:
             theme_color=theme_color,
             is_private=is_private,
         )
-        created_room = self.room_repo.create(new_room)
+        with self.unit_of_work_factory() as uow:
+            created_room = uow.rooms.create(new_room)
 
-        # Người tạo luôn là OWNER
-        self.room_repo.add_member(
-            RoomMember(
-                room_id=created_room.id,
-                user_id=owner_id,
-                role=RoomMember.ROLE_OWNER,
+            # Phòng và OWNER phải cùng thành công hoặc cùng rollback.
+            uow.rooms.add_member(
+                RoomMember(
+                    room_id=created_room.id,
+                    user_id=owner_id,
+                    role=RoomMember.ROLE_OWNER,
+                )
             )
-        )
+            uow.commit()
         self.events.publish_to_user(owner_id, "room.created", {
             "room_id": created_room.id,
             "user_id": owner_id,

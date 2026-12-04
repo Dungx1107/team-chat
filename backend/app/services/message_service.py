@@ -1,4 +1,5 @@
 from datetime import datetime
+import logging
 from typing import BinaryIO, List, Optional
 from app.domain.interfaces import (
     IMessageRepository,
@@ -9,7 +10,10 @@ from app.domain.interfaces import (
     IEventPublisher,
 )
 from app.domain.interfaces.event_publisher import NullEventPublisher
+from app.domain.interfaces.unit_of_work import UnitOfWorkFactory
 from app.domain.models import Message, Attachment, Reaction, RoomMember
+
+logger = logging.getLogger(__name__)
 
 
 class MessageService:
@@ -23,6 +27,8 @@ class MessageService:
         reaction_repo: Optional[IReactionRepository] = None,
         file_storage: Optional[IFileStorage] = None,
         event_publisher: Optional[IEventPublisher] = None,
+        *,
+        unit_of_work_factory: UnitOfWorkFactory,
     ):
         self.message_repo = message_repo
         self.room_repo = room_repo
@@ -30,6 +36,7 @@ class MessageService:
         self.reaction_repo = reaction_repo
         self.file_storage = file_storage
         self.events = event_publisher or NullEventPublisher()
+        self.unit_of_work_factory = unit_of_work_factory
 
     # ---------- Kiểm tra quyền ----------
 
@@ -98,11 +105,13 @@ class MessageService:
         if not self.file_storage or not self.attachment_repo:
             raise ValueError("Chức năng đính kèm tệp chưa được cấu hình")
 
-        self._require_room(room_id)
-        self._require_membership(room_id, user_id)
+        # Transaction đọc kết thúc trước upload để trả connection về pool.
+        with self.unit_of_work_factory() as uow:
+            self._require_file_access(uow.rooms, room_id, user_id)
 
         stored_name, size_bytes = self.file_storage.save(file_obj, filename)
 
+        metadata_committed = False
         try:
             # Entity tự kiểm tra dung lượng và tính hợp lệ
             attachment = Attachment(
@@ -112,27 +121,42 @@ class MessageService:
                 size_bytes=size_bytes,
                 uploaded_by=user_id,
             )
-        except ValueError:
-            # Tệp không hợp lệ thì phải dọn file vừa ghi, tránh rác trên đĩa
-            self.file_storage.delete(stored_name)
+            with self.unit_of_work_factory() as uow:
+                # Quyền có thể bị thu hồi trong thời gian upload.
+                self._require_file_access(uow.rooms, room_id, user_id)
+                saved_attachment = uow.attachments.create(attachment)
+                message = Message(
+                    room_id=room_id,
+                    user_id=user_id,
+                    content=caption or "",
+                    message_type=Message.TYPE_FILE,
+                    attachment_id=saved_attachment.id,
+                )
+                created = uow.messages.create(message)
+                uow.commit()
+                metadata_committed = True
+        except Exception:
+            # Storage nằm ngoài SQL transaction; dọn object khi lưu metadata lỗi.
+            # Giữ nguyên lỗi nghiệp vụ/DB nếu cleanup cũng thất bại.
+            if not metadata_committed:
+                try:
+                    self.file_storage.delete(stored_name)
+                except Exception:
+                    logger.warning("Không dọn được file sau khi lưu metadata thất bại", exc_info=True)
             raise
-
-        saved_attachment = self.attachment_repo.create(attachment)
-
-        message = Message(
-            room_id=room_id,
-            user_id=user_id,
-            content=caption or "",
-            message_type=Message.TYPE_FILE,
-            attachment_id=saved_attachment.id,
-        )
-        created = self.message_repo.create(message)
 
         self.events.publish_to_room(room_id, "message.created", {"message": self._to_payload(created)})
         self.events.publish_to_room(room_id, "room.summary_updated", {
             "room_id": room_id, "last_message": self._to_payload(created),
         })
         return created
+
+    @staticmethod
+    def _require_file_access(room_repo: IRoomRepository, room_id: int, user_id: int) -> None:
+        if not room_repo.get_by_id(room_id):
+            raise ValueError("Phòng chat không tồn tại")
+        if not room_repo.get_member(room_id, user_id):
+            raise PermissionError("Bạn không phải thành viên của phòng này")
 
     def get_room_messages(
         self, room_id: int, user_id: int, limit: int = 50, offset: int = 0
