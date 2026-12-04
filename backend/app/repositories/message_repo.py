@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Dict, Iterable, List, Optional
 from sqlalchemy.orm import Session, joinedload
+from app.repositories.write_repository import SqlAlchemyWriteRepository
 from app.domain.interfaces import (
     IMessageRepository,
     IAttachmentRepository,
@@ -43,10 +44,7 @@ def _reaction_to_entity(model: ReactionModel) -> Reaction:
 _UNSET = object()
 
 
-class MessageRepository(IMessageRepository):
-    def __init__(self, db: Session):
-        self.db = db
-
+class MessageRepository(SqlAlchemyWriteRepository, IMessageRepository):
     def _nicknames(self, room_id: int, user_ids: Iterable[int]) -> Dict[int, str]:
         """Biệt danh trong phòng của nhiều người gửi, một truy vấn cho cả trang tin."""
         ids = set(user_ids)
@@ -115,8 +113,10 @@ class MessageRepository(IMessageRepository):
             deleted_at=message.deleted_at,
         )
         self.db.add(model)
-        self.db.commit()
-        self.db.refresh(model)
+        self._finish_write()
+        if self._commit_on_write:
+            self.db.refresh(model)
+        # get_by_id vẫn nạp đủ sender/attachment/reactions cho response.
         return self.get_by_id(model.id)
 
     def get_by_id(self, message_id: int) -> Optional[Message]:
@@ -181,7 +181,7 @@ class MessageRepository(IMessageRepository):
         model.pinned = pinned
         model.pinned_at = datetime.utcnow() if pinned else None
         model.pinned_by = user_id if pinned else None
-        self.db.commit()
+        self._finish_write()
         return self.get_by_id(message_id)
 
     def update(self, message: Message) -> Message:
@@ -195,7 +195,7 @@ class MessageRepository(IMessageRepository):
         model.pinned = message.pinned
         model.pinned_at = message.pinned_at
         model.pinned_by = message.pinned_by
-        self.db.commit()
+        self._finish_write()
         return self.get_by_id(model.id)
 
     def soft_delete(self, message_id: int) -> bool:
@@ -205,14 +205,11 @@ class MessageRepository(IMessageRepository):
         model.is_deleted = True
         model.content = ""
         model.deleted_at = datetime.utcnow()
-        self.db.commit()
+        self._finish_write()
         return True
 
 
-class AttachmentRepository(IAttachmentRepository):
-    def __init__(self, db: Session):
-        self.db = db
-
+class AttachmentRepository(SqlAlchemyWriteRepository, IAttachmentRepository):
     def create(self, attachment: Attachment) -> Attachment:
         model = AttachmentModel(
             filename=attachment.filename,
@@ -223,8 +220,9 @@ class AttachmentRepository(IAttachmentRepository):
             created_at=attachment.created_at,
         )
         self.db.add(model)
-        self.db.commit()
-        self.db.refresh(model)
+        self._finish_write()
+        if self._commit_on_write:
+            self.db.refresh(model)
         return _attachment_to_entity(model)
 
     def get_by_id(self, attachment_id: int) -> Optional[Attachment]:

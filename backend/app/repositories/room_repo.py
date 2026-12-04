@@ -1,16 +1,14 @@
 from typing import Dict, List, Optional, Tuple
 from sqlalchemy import func
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import aliased
+from app.repositories.write_repository import SqlAlchemyWriteRepository
 from app.domain.interfaces import IRoomRepository
 from app.domain.models import Room, RoomMember, User
 from app.infra.db.models import (
     RoomModel, RoomMemberModel, RoomBanModel, UserModel, MessageModel, AttachmentModel,
 )
 
-class RoomRepository(IRoomRepository):
-    def __init__(self, db: Session):
-        self.db = db
-
+class RoomRepository(SqlAlchemyWriteRepository, IRoomRepository):
     # ---------- Ánh xạ Model <-> Entity ----------
 
     def _to_room_entity(self, model: Optional[RoomModel]) -> Optional[Room]:
@@ -67,8 +65,11 @@ class RoomRepository(IRoomRepository):
             created_at=room.created_at,
         )
         self.db.add(model)
-        self.db.commit()
-        self.db.refresh(model)
+        self._finish_write()
+        # UoW đã flush để lấy ID; các trường còn lại được truyền từ entity.
+        # Chỉ cần refresh ở nhánh commit vì Session mặc định expire sau commit.
+        if self._commit_on_write:
+            self.db.refresh(model)
         return self._to_room_entity(model)
 
     def get_by_id(self, room_id: int) -> Optional[Room]:
@@ -84,7 +85,7 @@ class RoomRepository(IRoomRepository):
         model.is_private = room.is_private
         model.avatar_url = room.avatar_url
         model.theme_color = room.theme_color
-        self.db.commit()
+        self._finish_write()
         self.db.refresh(model)
         return self._to_room_entity(model)
 
@@ -143,7 +144,7 @@ class RoomRepository(IRoomRepository):
         if not model:
             return False
         self.db.delete(model)
-        self.db.commit()
+        self._finish_write()
         return True
 
     # ---------- Thành viên ----------
@@ -157,8 +158,9 @@ class RoomRepository(IRoomRepository):
             nickname=member.nickname,
         )
         self.db.add(model)
-        self.db.commit()
-        self.db.refresh(model)
+        self._finish_write()
+        if self._commit_on_write:
+            self.db.refresh(model)
         return self._to_member_entity(model)
 
     def update_member_nickname(self, room_id: int, user_id: int, nickname: Optional[str]) -> Optional[RoomMember]:
@@ -169,7 +171,7 @@ class RoomRepository(IRoomRepository):
         if not model:
             return None
         model.nickname = nickname.strip() if nickname and nickname.strip() else None
-        self.db.commit()
+        self._finish_write()
         self.db.refresh(model)
         return self._to_member_entity(model)
 
@@ -219,7 +221,7 @@ class RoomRepository(IRoomRepository):
         if not model:
             return None
         model.role = role
-        self.db.commit()
+        self._finish_write()
         self.db.refresh(model)
         return self._to_member_entity(model)
 
@@ -228,7 +230,7 @@ class RoomRepository(IRoomRepository):
             RoomMemberModel.room_id == room_id,
             RoomMemberModel.user_id == user_id
         ).delete(synchronize_session=False)
-        self.db.commit()
+        self._finish_write()
         return deleted > 0
 
     def count_members(self, room_id: int) -> int:
@@ -244,7 +246,7 @@ class RoomRepository(IRoomRepository):
         if self.is_banned(room_id, user_id):
             return
         self.db.add(RoomBanModel(room_id=room_id, user_id=user_id, banned_by=banned_by))
-        self.db.commit()
+        self._finish_write()
 
     def remove_ban(self, room_id: int, user_id: int) -> None:
         (
@@ -252,7 +254,7 @@ class RoomRepository(IRoomRepository):
             .filter(RoomBanModel.room_id == room_id, RoomBanModel.user_id == user_id)
             .delete()
         )
-        self.db.commit()
+        self._finish_write()
 
     def is_banned(self, room_id: int, user_id: int) -> bool:
         return (
