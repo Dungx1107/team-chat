@@ -1,6 +1,7 @@
 # 05 — Cache-Aside cho danh sách phòng (kèm CQRS mức nhẹ)
 
 Ngày đo: 17–18/11/2026 · Người đo: Dat · Commit: `8fc0a74` (cache trong RAM), `732a9ea` (cache Redis)
+· Đo lặp (4.7, 4.8): 05/12/2026, nhánh `main` commit `8bf32cc`
 
 ## Tóm tắt
 
@@ -14,7 +15,11 @@ Ngày đo: 17–18/11/2026 · Người đo: Dat · Commit: `8fc0a74` (cache tron
 - **Với 4 worker, cache phải nằm trên Redis.** Cache trong RAM cho kết quả sai (người
   dùng thấy dữ liệu cũ); cache Redis đúng cả 17 loại thao tác ghi. Redis sập thì app vẫn
   chạy nhờ Circuit Breaker.
-- **Khi quá tải**, cache giảm lỗi rõ (2000 người: 21% so với 70% khi người dùng chủ yếu đọc).
+- **Cache không nâng ngưỡng sập.** Lần đo đầu (4.5) thấy cache giảm lỗi ở 2000 người (21%
+  so với 70%), nhưng đo lặp 46 lượt độc lập (4.7, 4.8) **không xác nhận**: ở 2000 người cả
+  hai cùng sập (lỗi trung vị 75% tắt, 81% bật); giờ cao điểm 1000 người cũng sập cả hai.
+  Cache chỉ giảm nhẹ p95 quanh ngưỡng (800–1250 người) và dao động giữa các lần đo còn lớn
+  hơn phần chênh lệch đó.
 - Kết luận cho nhóm: Cache-Aside đúng về kiến trúc và có lợi cho tải đọc nhiều (giờ cao
   điểm mở app, khởi động lại server), nhưng **cải tiến có tác dụng lớn nhất trong thực tế
   là sửa N+1 lịch sử chat** (thí nghiệm 06).
@@ -144,6 +149,9 @@ từ 02:24 tới 09:16 đúng lúc đang đo mức 1000 (`_resources.csv` không
 - Khi **quá tải** (2000 người), có cache thì lỗi ít hơn hẳn (21% so với 70%; ở 4.4 là 42%
   so với 48%): cache bớt việc cho DB đúng lúc DB là nút thắt. Đây là kết quả một lần đo,
   cần đo lặp để chắc.
+  **Cập nhật sau đo lặp (4.7):** không đúng. Ở 2000 người, 3 lần mỗi bên, lỗi trung vị 75%
+  (tắt) và 81% (bật). Chênh lệch 21% / 70% ở trên là do lượt đo nối tiếp các mức trên cùng
+  một backend và do hệ thống quanh ngưỡng lúc trụ lúc sập (xem 4.7).
 
 ### 4.6 Supabase thật (cách B)
 
@@ -161,6 +169,64 @@ Cách B khớp cách A trong khoảng dao động giữa hai lần đo cùng cá
 bằng `tc netem` đáng tin**, nên các kết quả cách A (đo được nhiều cấu hình hơn) dùng
 được cho kết luận. Trên Supabase thật, request phục vụ hoàn toàn từ cache cũng chỉ 0,7%.
 
+### 4.7 Đo lặp, mỗi lượt độc lập (cách A, 4 worker, 20% chat chủ động)
+
+Lần đo 4.4, 4.5 chạy nối tiếp 100 → 2000 người trên cùng một backend và mỗi mức chỉ 1 lần,
+nên mức sau chịu ảnh hưởng của mức trước và không biết dao động giữa các lần. Đo lại bằng
+`run_repeat.py`:
+
+- Mỗi lượt: seed lại, xóa Redis, dựng lại backend, chạy **một** mức tải (60 s mở app + 240 s
+  dùng như 4.5). Bật/tắt cache chạy **xen kẽ** ngay cạnh nhau, đổi thứ tự giữa các mức.
+- Mức 500–2000; các mức quanh ngưỡng (800, 1000, 1250, 1500) và 2000 đo **3 lần** mỗi bên.
+- Ghi thêm cơ chế: số truy vấn DB (`pg_stat_statements`), kết nối DB, lỗi chờ pool trong log,
+  CPU/RAM từng container, CPU của Locust và của cả máy.
+- Chuẩn đạt: p95 < 3 s và lỗi < 1%, tính trên đoạn chạy đều (sau đợt mở app).
+
+Trung vị (thấp nhất – cao nhất) của các lần đo. Bảng đầy đủ: `results/repeat/SUMMARY.md`.
+
+| Người | Lần | Tắt: p95 | Tắt: lỗi | Bật: p95 | Bật: lỗi | Đạt (tắt / bật) |
+|---|---|---|---|---|---|---|
+| 500 | 1 | 1163 ms | 0% | 1191 ms | 0% | 1/1 / 1/1 |
+| 600 | 1 | 1178 ms | 0% | 1171 ms | 0% | 1/1 / 1/1 |
+| 700 | 1 | 1246 ms | 0% | 1476 ms | 0% | 1/1 / 1/1 |
+| 800 | 3 | 3373 (2265–5857) ms | 0% | 2688 (2389–3136) ms | 0,01% | 1/3 / 2/3 |
+| 900 | 1 | 2399 ms | 0,01% | 1716 ms | 0% | 1/1 / 1/1 |
+| 1000 | 3 | 7525 (3696–60028) ms | 0 (0–21,3)% | 4346 (4111–60020) ms | 0 (0–17,4)% | 0/3 / 0/3 |
+| 1250 | 3 | 60006 (5576–63824) ms | 5,6 (0–79,4)% | 6923 (5875–60012) ms | 1,3 (0,3–6,6)% | 0/3 / 0/3 |
+| 1500 | 3 | quá tải | 34,6 (24,7–55,4)% | quá tải | 43,2 (25,0–57,4)% | 0/3 / 0/3 |
+| 1750 | 1 | quá tải | 68,8% | quá tải | 15,8% | 0/1 / 0/1 |
+| 2000 | 3 | quá tải | 75,4 (74,4–97,9)% | quá tải | 80,5 (0,5–88,6)% | 0/3 / 0/3 |
+
+Cơ chế (mọi mức):
+
+- Request phục vụ hoàn toàn từ cache **1,8–4,7%**, theo key 61–78%, như 4.5. Số truy vấn
+  DB mỗi giây giữa bật và tắt chênh nhau trong vài phần trăm.
+- Bể kết nối **đầy 200/200 từ 800 người** ở cả hai bên; lỗi khi quá tải gần như toàn bộ là
+  request chờ kết nối quá 30 s (`QueuePool limit`) rồi timeout 60 s của Locust. Cache không
+  bớt được số request cần kết nối, nên không dời được ngưỡng này.
+- **Từ 1000 người, hệ thống lúc trụ lúc sập**: cùng cấu hình, có lần p95 ~4 s không lỗi, có
+  lần lỗi 17–80%. Một lần đo đơn lẻ (như 4.4, 4.5) dễ cho chênh lệch giả giữa bật và tắt.
+- Từ 800 người CPU cả máy chạm 100% lúc mở app (trung bình 50–70%), Locust dùng khoảng một
+  phần ba nhân. Số ở mức cao phản ánh một phần giới hạn của laptop.
+
+Kết luận: mức chịu tải theo chuẩn trên khoảng **700–900 người** cho cả hai bên. Cache giảm
+nhẹ p95 ở 800–1250 người (800: đạt 2/3 lần so với 1/3; 1000: p95 trung vị 4,3 s so với
+7,5 s) nhưng không đổi kết quả đạt/không đạt và **không nâng ngưỡng sập**.
+
+### 4.8 Giờ cao điểm: 1000 người mở app trong 15 giây
+
+Kịch bản xấu nhất cho DB (mọi người cùng mở app, đọc danh sách phòng), nơi cache lẽ ra có
+lợi nhất. 15 s mở app + 120 s dùng, 3 lần mỗi bên, xen kẽ.
+
+| Cache | rps | p95 | Lỗi | Đạt |
+|---|---|---|---|---|
+| Tắt | 25,1 (18,1–30,7) | quá tải (60 s) | 23,5 (22,2–55,6)% | 0/3 |
+| Bật | 21,6 (21,0–39,3) | quá tải (40,7–60,1 s) | 34,6 (6,5–46,3)% | 0/3 |
+
+Cả hai đều sập; chênh lệch nằm trong dao động. Trong đợt mở app mỗi người đọc danh sách
+phòng lần đầu nên cache rỗng (backend vừa dựng lại): cache chỉ giúp từ lần đọc thứ hai,
+không giúp được đợt đầu tiên. Cache ấm sẵn (như sau một thời gian chạy) có thể khác, chưa đo.
+
 ## 5. Vì sao cache không giúp trong kịch bản thực tế
 
 1. **Cache bị xóa liên tục.** Mỗi nhóm 50 người gửi khoảng 1 tin/giây vào 10 phòng, nên
@@ -175,8 +241,9 @@ bằng `tc netem` đáng tin**, nên các kết quả cách A (đo được nhi�
 
 ## 6. Hạn chế
 
-- Locust và server chạy cùng một máy laptop.
-- Phần lớn các cấu hình đo 1–2 lần.
+- Locust và server chạy cùng một máy laptop; từ 800 người CPU cả máy có lúc chạm 100%.
+- 4.1–4.6 phần lớn đo 1–2 lần; 4.7, 4.8 đo 3 lần ở các mức quanh ngưỡng, các mức khác 1 lần.
+  Với hệ thống lúc trụ lúc sập ở 1000+ người, 3 lần vẫn chưa đủ để ước lượng tỉ lệ sập.
 - Vòng 3 của lượt `A_*` (16:16–16:28 ngày 17/11) chạy trùng lúc chạy thử kịch bản session
   (seed lại DB, dựng lại backend) nên **không dùng**; `S_on600_r1` (TTL 10 phút) bị ngắt
   giữa chừng và bị thay bằng đo trên nền mới.
@@ -200,6 +267,12 @@ bash benchmark/experiments/05_cache_aside/run_all.sh       # 4.1, 4.2
 bash benchmark/experiments/05_cache_aside/run_session.sh   # 4.4 (CONFIGS để chọn cấu hình)
 ACTIVE_RATIO=0.2 bash benchmark/experiments/05_cache_aside/run_session.sh   # 4.5
 bash benchmark/experiments/05_cache_aside/run_supabase.sh  # 4.6, cần BENCH_DATABASE_URL trong .env
+
+cd benchmark/experiments/05_cache_aside                    # 4.7, 4.8
+python run_repeat.py --repo <thư mục mã nguồn> --plan scan
+python run_repeat.py --repo <thư mục mã nguồn> --plan repeat --levels 800 1000 1250 1500 2000
+python run_repeat.py --repo <thư mục mã nguồn> --plan peak
+python summarize_repeat.py > results/repeat/SUMMARY.md
 ```
 
 ## Tệp kết quả (`results/`)
@@ -211,6 +284,7 @@ bash benchmark/experiments/05_cache_aside/run_supabase.sh  # 4.6, cần BENCH_DA
 | `S2_a_*`, `S2_b_*`, `S2_c_*` (không có `_active`) | 4.4 (a = lịch sử chat bản cũ, xem thí nghiệm 06) |
 | `S2_*_active0.2*` | 4.5 (`c_..._active0.2` mức 1000/2000 không dùng; dùng `_rerun`) |
 | `B_supabase_*` | 4.6 |
+| `repeat/R_steady_*`, `repeat/R_peak_*` | 4.7, 4.8 (`_samples.json.gz`: mẫu tài nguyên; `run.log`: nhật ký chạy) |
 
 Mỗi lượt có `.json` (số liệu), `_console.txt`, `_resources.csv` (CPU/RAM mỗi 5 giây),
 `_backend.log.gz`.
