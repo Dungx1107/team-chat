@@ -1,7 +1,7 @@
 from typing import Any, Dict
 
 from app.domain.interfaces import ICache, IEventPublisher
-from app.queries.room_queries import ROOM_SUMMARY_PREFIX, room_summary_key, user_rooms_key
+from app.queries.room_queries import ROOM_SUMMARY_PREFIX, room_summary_key, user_rooms_key, room_exists_key
 
 # Sự kiện làm đổi phần tóm tắt của phòng (tên, ảnh, số thành viên, tin cuối)
 ROOM_SUMMARY_EVENTS = {
@@ -13,7 +13,7 @@ ROOM_SUMMARY_EVENTS = {
     "room.avatar_updated",
     "room.member_joined",
     "room.member_left",
-    "room.nickname_updated",   # biệt danh hiện làm tên người gửi tin cuối
+    "room.nickname_updated",  # biệt danh hiện làm tên người gửi tin cuối
 }
 
 # Sự kiện làm đổi danh sách phòng hoặc vai trò của MỘT người (payload có user_id)
@@ -43,6 +43,8 @@ class RoomCacheInvalidator(IEventPublisher):
     def publish_to_room(self, room_id: int, event: str, payload: Dict[str, Any]) -> None:
         if event in ROOM_SUMMARY_EVENTS:
             self.cache.delete(room_summary_key(room_id))
+        if event == "room.deleted":
+            self.cache.delete(room_exists_key(room_id))
         self._invalidate_user(event, payload)
         self.inner.publish_to_room(room_id, event, payload)
 

@@ -2,6 +2,7 @@ from fastapi import Depends, Request, HTTPException, status
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.infra.db.session import get_db, engine, db_connect_args
+from app.infra.db.unit_of_work import SqlAlchemyUnitOfWork
 
 # Repositories
 from app.repositories.user_repo import UserRepository
@@ -123,7 +124,10 @@ def get_current_user_id(request: Request) -> int:
 # Service chỉ nhận các interface, không biết gì về SQLAlchemy hay WebSocket.
 
 def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
-    return AuthService(UserRepository(db), RefreshTokenRepository(db))
+    return AuthService(
+        UserRepository(db), RefreshTokenRepository(db),
+        unit_of_work_factory=SqlAlchemyUnitOfWork,
+    )
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -132,6 +136,7 @@ def get_room_service(db: Session = Depends(get_db)) -> RoomService:
         user_repo=UserRepository(db),
         event_publisher=event_publisher,
         file_storage=file_storage,
+        unit_of_work_factory=SqlAlchemyUnitOfWork,
     )
 
 
@@ -143,6 +148,7 @@ def get_message_service(db: Session = Depends(get_db)) -> MessageService:
         reaction_repo=ReactionRepository(db),
         file_storage=file_storage,
         event_publisher=event_publisher,
+        unit_of_work_factory=SqlAlchemyUnitOfWork,
     )
 
 

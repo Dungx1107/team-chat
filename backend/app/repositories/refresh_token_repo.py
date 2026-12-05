@@ -1,13 +1,10 @@
 from typing import Optional
-from sqlalchemy.orm import Session
+from app.repositories.write_repository import SqlAlchemyWriteRepository
 from app.domain.interfaces import IRefreshTokenRepository
 from app.domain.models import RefreshToken
 from app.infra.db.models import RefreshTokenModel
 
-class RefreshTokenRepository(IRefreshTokenRepository):
-    def __init__(self, db: Session):
-        self.db = db
-
+class RefreshTokenRepository(SqlAlchemyWriteRepository, IRefreshTokenRepository):
     def _to_entity(self, model: Optional[RefreshTokenModel]) -> Optional[RefreshToken]:
         if not model:
             return None
@@ -29,23 +26,30 @@ class RefreshTokenRepository(IRefreshTokenRepository):
             created_at=refresh_token.created_at,
         )
         self.db.add(model)
-        self.db.commit()
-        self.db.refresh(model)
+        self._finish_write()
+        if self._commit_on_write:
+            self.db.refresh(model)
         return self._to_entity(model)
 
-    def get_by_token_hash(self, token_hash: str) -> Optional[RefreshToken]:
-        model = self.db.query(RefreshTokenModel).filter(RefreshTokenModel.token_hash == token_hash).first()
+    def get_by_token_hash(self, token_hash: str, *, for_update: bool = False) -> Optional[RefreshToken]:
+        query = self.db.query(RefreshTokenModel).filter(RefreshTokenModel.token_hash == token_hash)
+        if for_update:
+            query = query.with_for_update()
+        model = query.first()
         return self._to_entity(model)
 
     def revoke_token(self, token_hash: str) -> None:
-        model = self.db.query(RefreshTokenModel).filter(RefreshTokenModel.token_hash == token_hash).first()
-        if model:
-            model.is_revoked = True
-            self.db.commit()
+        # Rotation đã khóa token trong cùng transaction, không cần SELECT lại.
+        # PostgreSQL RETURNING đồng bộ cả model đang có trong Session.
+        updated = self.db.query(RefreshTokenModel).filter(
+            RefreshTokenModel.token_hash == token_hash
+        ).update({"is_revoked": True}, synchronize_session="fetch")
+        if updated:
+            self._finish_write()
 
     def revoke_all_user_tokens(self, user_id: int) -> None:
         self.db.query(RefreshTokenModel).filter(
             RefreshTokenModel.user_id == user_id,
             RefreshTokenModel.is_revoked == False
         ).update({"is_revoked": True})
-        self.db.commit()
+        self._finish_write()

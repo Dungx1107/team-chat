@@ -25,6 +25,10 @@ from app.api.routers import (
 from app.infra.realtime.connection_manager import connection_manager
 from app.api.dependencies import health_monitor
 from app.services.health_monitor import BackgroundTaskHealthCheck
+from app.api.dependencies import room_cache
+from app.infra.realtime.connection_manager import connection_manager
+from app.infra.queue.message_queue import message_queue
+from app.services.message_consumer import run_message_consumer_worker
 
 logging.basicConfig(level=logging.INFO)
 
@@ -40,6 +44,11 @@ apply_startup_migrations(engine, [
     "ALTER TABLE call_participants ADD COLUMN IF NOT EXISTS connection_deadline TIMESTAMP",
     "ALTER TABLE call_participants ADD COLUMN IF NOT EXISTS session_id VARCHAR(100)",
     "ALTER TABLE calls ADD COLUMN IF NOT EXISTS media_cleanup_pending BOOLEAN NOT NULL DEFAULT FALSE",
+    # Hàng đợi tin nhắn: chống ghi trùng khi xử lý lại job (INSERT ... ON CONFLICT (client_job_id)).
+    # create_all chỉ tạo cột cho bảng mới; DB đã có bảng messages cần thêm bằng tay.
+    # Tên index trùng tên ràng buộc unique mà create_all tạo, nên DB mới sẽ bỏ qua lệnh thứ hai.
+    "ALTER TABLE messages ADD COLUMN IF NOT EXISTS client_job_id VARCHAR(64)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS messages_client_job_id_key ON messages (client_job_id)",
 ])
 
 # Thư mục lưu tệp tải lên, gắn với Docker volume
@@ -94,12 +103,21 @@ app.include_router(users_router, prefix="/api")
 app.include_router(calls_router, prefix="/api")
 app.include_router(ws_router)  # /ws không nằm dưới /api
 
-
 @app.on_event("startup")
 async def on_startup():
     """Gắn event loop chính và khởi tạo kết nối Redis."""
     connection_manager.bind_loop(asyncio.get_running_loop())
-    await connection_manager.startup()  # <-- Thêm dòng này để bật Redis
+    if settings.ENABLE_REDIS_PUBSUB:
+        await connection_manager.startup()
+
+    app.state.message_consumer_task = None
+    if settings.ENABLE_MESSAGE_QUEUE:
+        await message_queue.startup()
+        app.state.message_consumer_task = asyncio.create_task(run_message_consumer_worker())
+        # Chỉ theo dõi worker hàng đợi có còn chạy không, không đụng vào logic tiêu thụ
+        health_monitor.register(BackgroundTaskHealthCheck(
+            "message_consumer", lambda: app.state.message_consumer_task))
+
     app.state.group_reconciler = None
     if settings.livekit_configured:
         from app.infra.media.reconciler import reconcile_groups
@@ -108,13 +126,22 @@ async def on_startup():
         health_monitor.register(BackgroundTaskHealthCheck(
             "group_reconciler", lambda: app.state.group_reconciler))
     await health_monitor.start()
-    logging.info("Team Chat API đã sẵn sàng, realtime đang bật")
+    logging.info("Team Chat API đã sẵn sàng, realtime đang bật (queue=%s)", settings.ENABLE_MESSAGE_QUEUE)
     logging.info("CORS origins cho phép: %s", settings.cors_origin_list)
+
 
 @app.on_event("shutdown")
 async def on_shutdown():
-    """Đóng kết nối Redis khi tắt app."""
+    """Đóng kết nối Redis và dừng các worker ngầm khi tắt app."""
     await health_monitor.stop()
+    consumer_task = getattr(app.state, "message_consumer_task", None)
+    if consumer_task:
+        consumer_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await consumer_task
+    if settings.ENABLE_MESSAGE_QUEUE:
+        await message_queue.shutdown()
+
     task = getattr(app.state, "group_reconciler", None)
     if task:
         task.cancel()
