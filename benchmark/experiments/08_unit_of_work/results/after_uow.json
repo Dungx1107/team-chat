@@ -1,0 +1,1879 @@
+{
+  "variant": "after",
+  "source": {
+    "snapshot_sha256": "6b82cf461104c8cad81fd7406e20cabdc54a7814106860540c61383b842eb366"
+  },
+  "environment": {
+    "platform": "Kaggle Linux",
+    "cpu_cores": 4,
+    "ram_limit_gib": 30.0,
+    "backend_workers": 1,
+    "locust_workers": 2,
+    "db_pool_size": 20,
+    "db_max_overflow": 30,
+    "db_pool_timeout_seconds": 30,
+    "versions": {
+      "locust": "2.47.0",
+      "gevent": "26.9.0",
+      "geventhttpclient": "2.6.2",
+      "uvicorn": "0.55.0",
+      "SQLAlchemy": "2.1.9",
+      "psycopg": "3.3.9"
+    },
+    "python": "3.13.18",
+    "postgres_server": "postgres (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "redis_server": "Redis server v=7.0.15 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=d064f9f48c901a92",
+    "database_and_storage": "Isolated local services; generator and backend share the same session"
+  },
+  "load_configuration": {
+    "model": "closed_loop",
+    "think_seconds": 1,
+    "ramp_up_seconds": 20,
+    "warmup_seconds": 10,
+    "measure_seconds": 60,
+    "rest_seconds": 15,
+    "repeats": 1,
+    "http_timeout_seconds": 10,
+    "stop_error_percent": 50,
+    "reset_between_cases": true,
+    "reset_after_warmup": false
+  },
+  "mechanism_results": [
+    {
+      "api": "create_room",
+      "load_rps": 1,
+      "measurement_runs": 4,
+      "requests_per_run": 3,
+      "commits_per_request": 1,
+      "sql_per_request": 2,
+      "checkouts_per_request": 1
+    },
+    {
+      "api": "send_text",
+      "load_rps": 1,
+      "measurement_runs": 4,
+      "requests_per_run": 3,
+      "commits_per_request": 1,
+      "sql_per_request": 6,
+      "checkouts_per_request": 2
+    },
+    {
+      "api": "upload_file",
+      "load_rps": 1,
+      "measurement_runs": 4,
+      "requests_per_run": 3,
+      "commits_per_request": 1,
+      "sql_per_request": 8,
+      "checkouts_per_request": 2
+    },
+    {
+      "api": "refresh_token",
+      "load_rps": 1,
+      "measurement_runs": 4,
+      "requests_per_run": 3,
+      "commits_per_request": 1,
+      "sql_per_request": 3,
+      "checkouts_per_request": 1
+    }
+  ],
+  "rollback_checks": [
+    {
+      "measurement_group": "load_50_500_clients",
+      "observations": [
+        {
+          "fault": "owner_insert",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        },
+        {
+          "fault": "deferred_commit",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        }
+      ]
+    },
+    {
+      "measurement_group": "load_800_1500_clients",
+      "observations": [
+        {
+          "fault": "owner_insert",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        },
+        {
+          "fault": "deferred_commit",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        }
+      ]
+    },
+    {
+      "measurement_group": "upload_file_50_1500_clients",
+      "observations": [
+        {
+          "fault": "owner_insert",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        },
+        {
+          "fault": "deferred_commit",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        }
+      ]
+    },
+    {
+      "measurement_group": "refresh_token_50_1500_clients",
+      "observations": [
+        {
+          "fault": "owner_insert",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        },
+        {
+          "fault": "deferred_commit",
+          "remaining_rooms": 0,
+          "remaining_memberships": 0,
+          "published_events": 0
+        }
+      ]
+    }
+  ],
+  "correctness_checks": [
+    {
+      "measurement_group": "load_50_500_clients",
+      "state": "complete",
+      "tests_run": 32
+    },
+    {
+      "measurement_group": "load_800_1500_clients",
+      "state": "complete",
+      "tests_run": 32
+    },
+    {
+      "measurement_group": "upload_file_50_1500_clients",
+      "state": "complete",
+      "tests_run": 32
+    },
+    {
+      "measurement_group": "refresh_token_50_1500_clients",
+      "state": "complete",
+      "tests_run": 32
+    }
+  ],
+  "scenarios": {
+    "create_room": {
+      "measurement_groups": [
+        {
+          "client_levels": [
+            50,
+            100,
+            200,
+            300,
+            500
+          ],
+          "execution_state": "complete",
+          "stop_reason": null
+        },
+        {
+          "client_levels": [
+            800,
+            1000,
+            1500
+          ],
+          "execution_state": "stopped_after_error",
+          "stop_reason": "Measurement errors 100.000% exceed stop threshold 50%"
+        }
+      ],
+      "load_results": [
+        {
+          "clients": 50,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 867,
+            "successful": 867,
+            "failed": 0
+          },
+          "attempted": 2514,
+          "successful": 2514,
+          "successful_within_window": 2514,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 41.9,
+          "successful_rps_within_window": 41.9,
+          "completed_after_window": 0,
+          "latency_ms": {
+            "successful": {
+              "p50": 243.969799,
+              "p95": 324.178968,
+              "p99": 421.246951,
+              "max": 430.496212,
+              "samples": 2514
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 243.969799,
+              "p95": 324.178968,
+              "p99": 421.246951,
+              "max": 430.496212,
+              "samples": 2514
+            }
+          },
+          "database": {
+            "verified_successes": 2514,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 32.55418661019203,
+              "peak_rss_mib": 138.80078125
+            },
+            "redis": {
+              "cpu_percent_mean": 0.7,
+              "peak_rss_mib": 13.4921875
+            },
+            "db": {
+              "cpu_percent_mean": 2.6378235810551796,
+              "peak_rss_mib": 875.51953125
+            },
+            "generator": {
+              "cpu_percent_mean": 4.100177764582853,
+              "peak_rss_mib": 256.66015625
+            }
+          },
+          "generator_lag_p95_ms": 1.394039,
+          "database_wait_samples": {
+            "samples": 117,
+            "max_connections": 39,
+            "max_idle_in_transaction": 24,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 100,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 1864,
+            "successful": 1864,
+            "failed": 0
+          },
+          "attempted": 4676,
+          "successful": 4676,
+          "successful_within_window": 4639,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 77.93333333333334,
+          "successful_rps_within_window": 77.31666666666666,
+          "completed_after_window": 37,
+          "latency_ms": {
+            "successful": {
+              "p50": 291.32628,
+              "p95": 450.813163,
+              "p99": 496.608265,
+              "max": 612.145878,
+              "samples": 4676
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 291.32628,
+              "p95": 450.813163,
+              "p99": 496.608265,
+              "max": 612.145878,
+              "samples": 4676
+            }
+          },
+          "database": {
+            "verified_successes": 4676,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 61.56087657360069,
+              "peak_rss_mib": 141.9453125
+            },
+            "redis": {
+              "cpu_percent_mean": 1.1918995527818266,
+              "peak_rss_mib": 13.33203125
+            },
+            "db": {
+              "cpu_percent_mean": 4.2129648468803005,
+              "peak_rss_mib": 911.1640625
+            },
+            "generator": {
+              "cpu_percent_mean": 7.173031068387523,
+              "peak_rss_mib": 258.30078125
+            }
+          },
+          "generator_lag_p95_ms": 1.512328,
+          "database_wait_samples": {
+            "samples": 117,
+            "max_connections": 41,
+            "max_idle_in_transaction": 27,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 200,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 2946,
+            "successful": 2946,
+            "failed": 0
+          },
+          "attempted": 8382,
+          "successful": 8382,
+          "successful_within_window": 8341,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 139.7,
+          "successful_rps_within_window": 139.01666666666668,
+          "completed_after_window": 41,
+          "latency_ms": {
+            "successful": {
+              "p50": 409.232139,
+              "p95": 556.794452,
+              "p99": 613.587752,
+              "max": 817.560878,
+              "samples": 8382
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 409.232139,
+              "p95": 556.794452,
+              "p99": 613.587752,
+              "max": 817.560878,
+              "samples": 8382
+            }
+          },
+          "database": {
+            "verified_successes": 8382,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 108.70225360745842,
+              "peak_rss_mib": 146.2578125
+            },
+            "redis": {
+              "cpu_percent_mean": 1.926736976451544,
+              "peak_rss_mib": 13.6171875
+            },
+            "db": {
+              "cpu_percent_mean": 6.118380131863782,
+              "peak_rss_mib": 951.0
+            },
+            "generator": {
+              "cpu_percent_mean": 11.717056505546063,
+              "peak_rss_mib": 261.14453125
+            }
+          },
+          "generator_lag_p95_ms": 2.064192,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 31,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 300,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3399,
+            "successful": 3399,
+            "failed": 0
+          },
+          "attempted": 8435,
+          "successful": 8435,
+          "successful_within_window": 8249,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 140.58333333333334,
+          "successful_rps_within_window": 137.48333333333332,
+          "completed_after_window": 186,
+          "latency_ms": {
+            "successful": {
+              "p50": 1118.826807,
+              "p95": 1303.338413,
+              "p99": 1415.514783,
+              "max": 1608.473492,
+              "samples": 8435
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 1118.826807,
+              "p95": 1303.338413,
+              "p99": 1415.514783,
+              "max": 1608.473492,
+              "samples": 8435
+            }
+          },
+          "database": {
+            "verified_successes": 8435,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 111.92439232684708,
+              "peak_rss_mib": 153.140625
+            },
+            "redis": {
+              "cpu_percent_mean": 2.047055786076211,
+              "peak_rss_mib": 13.46875
+            },
+            "db": {
+              "cpu_percent_mean": 7.7852789303809296,
+              "peak_rss_mib": 952.71875
+            },
+            "generator": {
+              "cpu_percent_mean": 12.126945996190958,
+              "peak_rss_mib": 266.54296875
+            }
+          },
+          "generator_lag_p95_ms": 2.583565,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 31,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 500,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3831,
+            "successful": 3831,
+            "failed": 0
+          },
+          "attempted": 9000,
+          "successful": 9000,
+          "successful_within_window": 8500,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 150.0,
+          "successful_rps_within_window": 141.66666666666666,
+          "completed_after_window": 500,
+          "latency_ms": {
+            "successful": {
+              "p50": 2386.761386,
+              "p95": 2558.102645,
+              "p99": 2631.858699,
+              "max": 2756.544781,
+              "samples": 9000
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 2386.761386,
+              "p95": 2558.102645,
+              "p99": 2631.858699,
+              "max": 2756.544781,
+              "samples": 9000
+            }
+          },
+          "database": {
+            "verified_successes": 9000,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 113.71842691044006,
+              "peak_rss_mib": 167.2109375
+            },
+            "redis": {
+              "cpu_percent_mean": 2.117372132468459,
+              "peak_rss_mib": 13.71875
+            },
+            "db": {
+              "cpu_percent_mean": 9.316797524467825,
+              "peak_rss_mib": 959.15625
+            },
+            "generator": {
+              "cpu_percent_mean": 12.390623999716327,
+              "peak_rss_mib": 275.79296875
+            }
+          },
+          "generator_lag_p95_ms": 2.499205,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 29,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 800,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3720,
+            "successful": 3720,
+            "failed": 0
+          },
+          "attempted": 6809,
+          "successful": 6809,
+          "successful_within_window": 6009,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 113.48333333333333,
+          "successful_rps_within_window": 100.15,
+          "completed_after_window": 800,
+          "latency_ms": {
+            "successful": {
+              "p50": 6089.863937,
+              "p95": 6456.279797,
+              "p99": 6516.470864,
+              "max": 6632.650097,
+              "samples": 6809
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 6089.863937,
+              "p95": 6456.279797,
+              "p99": 6516.470864,
+              "max": 6632.650097,
+              "samples": 6809
+            }
+          },
+          "database": {
+            "verified_successes": 6809,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 112.71800617886767,
+              "peak_rss_mib": 183.1796875
+            },
+            "redis": {
+              "cpu_percent_mean": 2.216666666666667,
+              "peak_rss_mib": 13.44140625
+            },
+            "db": {
+              "cpu_percent_mean": 12.045734415239906,
+              "peak_rss_mib": 913.67578125
+            },
+            "generator": {
+              "cpu_percent_mean": 11.421291418584284,
+              "peak_rss_mib": 290.05859375
+            }
+          },
+          "generator_lag_p95_ms": 4.894059,
+          "database_wait_samples": {
+            "samples": 115,
+            "max_connections": 39,
+            "max_idle_in_transaction": 23,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 1000,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3656,
+            "successful": 3656,
+            "failed": 0
+          },
+          "attempted": 7166,
+          "successful": 7166,
+          "successful_within_window": 6342,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 119.43333333333334,
+          "successful_rps_within_window": 105.7,
+          "completed_after_window": 824,
+          "latency_ms": {
+            "successful": {
+              "p50": 7346.203724,
+              "p95": 7861.198659,
+              "p99": 8035.112397,
+              "max": 9260.692828,
+              "samples": 7166
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 7346.203724,
+              "p95": 7861.198659,
+              "p99": 8035.112397,
+              "max": 9260.692828,
+              "samples": 7166
+            }
+          },
+          "database": {
+            "verified_successes": 7166,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 113.11459469264445,
+              "peak_rss_mib": 194.13671875
+            },
+            "redis": {
+              "cpu_percent_mean": 2.146106888023701,
+              "peak_rss_mib": 13.5078125
+            },
+            "db": {
+              "cpu_percent_mean": 11.53230129543698,
+              "peak_rss_mib": 934.20703125
+            },
+            "generator": {
+              "cpu_percent_mean": 11.165726508233973,
+              "peak_rss_mib": 298.9921875
+            }
+          },
+          "generator_lag_p95_ms": 5.770804,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 39,
+            "max_idle_in_transaction": 22,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 1500,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 4054,
+            "successful": 1745,
+            "failed": 2309
+          },
+          "attempted": 8096,
+          "successful": 0,
+          "successful_within_window": 0,
+          "errors": {
+            "RetriesExceeded": 8096
+          },
+          "error_percent": 100.0,
+          "sent_rps": 134.93333333333334,
+          "successful_rps_within_window": 0.0,
+          "completed_after_window": 1407,
+          "latency_ms": {
+            "successful": null,
+            "failed": {
+              "p50": 10077.864154,
+              "p95": 10464.754551,
+              "p99": 10597.584707,
+              "max": 11031.073405,
+              "samples": 8096
+            },
+            "all_attempts": {
+              "p50": 10077.864154,
+              "p95": 10464.754551,
+              "p99": 10597.584707,
+              "max": 11031.073405,
+              "samples": 8096
+            }
+          },
+          "database": {
+            "verified_successes": 0,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 6564
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 107.91724323857532,
+              "peak_rss_mib": 361.0390625
+            },
+            "redis": {
+              "cpu_percent_mean": 1.7266013554881388,
+              "peak_rss_mib": 13.42578125
+            },
+            "db": {
+              "cpu_percent_mean": 9.44648410227846,
+              "peak_rss_mib": 902.06640625
+            },
+            "generator": {
+              "cpu_percent_mean": 73.63327148483023,
+              "peak_rss_mib": 428.41796875
+            }
+          },
+          "generator_lag_p95_ms": 194.322088,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 38,
+            "max_idle_in_transaction": 29,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "backend_pool_limit_error_observed": false,
+          "request_error_chain": [
+            {
+              "type": "RetriesExceeded",
+              "message": "URL http://127.0.0.1:55175/api/rooms: 0, original=timed out"
+            },
+            {
+              "type": "TimeoutError",
+              "message": "timed out"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "measured_levels": 8,
+        "attempted": 55078,
+        "successful": 46982,
+        "failed": 8096,
+        "database_verified_successes": 46982,
+        "persisted_without_http_success": 6564
+      },
+      "endpoint": "POST /api/rooms"
+    },
+    "upload_file": {
+      "endpoint": "POST /api/rooms/{room_id}/messages/upload",
+      "file_bytes": 102400,
+      "storage": "local",
+      "shared_fixture_rooms": 1,
+      "measurement_groups": [
+        {
+          "client_levels": [
+            50,
+            100,
+            200,
+            300,
+            500,
+            800,
+            1000,
+            1500
+          ],
+          "execution_state": "stopped_after_error",
+          "stop_reason": "Measurement errors 100.000% exceed stop threshold 50%"
+        }
+      ],
+      "load_results": [
+        {
+          "clients": 50,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 650,
+            "successful": 650,
+            "failed": 0
+          },
+          "attempted": 1808,
+          "successful": 1808,
+          "successful_within_window": 1808,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 30.133333333333333,
+          "successful_rps_within_window": 30.133333333333333,
+          "completed_after_window": 0,
+          "latency_ms": {
+            "successful": {
+              "p50": 705.773182,
+              "p95": 824.455428,
+              "p99": 845.817275,
+              "max": 864.427313,
+              "samples": 1808
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 705.773182,
+              "p95": 824.455428,
+              "p99": 845.817275,
+              "max": 864.427313,
+              "samples": 1808
+            }
+          },
+          "database": {
+            "verified_successes": 1808,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 53.61582720703467,
+              "peak_rss_mib": 155.015625
+            },
+            "redis": {
+              "cpu_percent_mean": 0.75,
+              "peak_rss_mib": 13.68359375
+            },
+            "db": {
+              "cpu_percent_mean": 7.399999999999854,
+              "peak_rss_mib": 983.875
+            },
+            "generator": {
+              "cpu_percent_mean": 4.712827835335958,
+              "peak_rss_mib": 266.61328125
+            }
+          },
+          "generator_lag_p95_ms": 5.992324,
+          "database_wait_samples": {
+            "samples": 117,
+            "max_connections": 41,
+            "max_idle_in_transaction": 36,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 100,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 1443,
+            "successful": 1443,
+            "failed": 0
+          },
+          "attempted": 3844,
+          "successful": 3844,
+          "successful_within_window": 3812,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 64.06666666666666,
+          "successful_rps_within_window": 63.53333333333333,
+          "completed_after_window": 32,
+          "latency_ms": {
+            "successful": {
+              "p50": 554.657235,
+              "p95": 782.01101,
+              "p99": 843.95694,
+              "max": 924.16669,
+              "samples": 3844
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 554.657235,
+              "p95": 782.01101,
+              "p99": 843.95694,
+              "max": 924.16669,
+              "samples": 3844
+            }
+          },
+          "database": {
+            "verified_successes": 3844,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 112.1212246144754,
+              "peak_rss_mib": 160.828125
+            },
+            "redis": {
+              "cpu_percent_mean": 1.268299841819746,
+              "peak_rss_mib": 13.859375
+            },
+            "db": {
+              "cpu_percent_mean": 16.146987376211694,
+              "peak_rss_mib": 952.1640625
+            },
+            "generator": {
+              "cpu_percent_mean": 9.115082788056608,
+              "peak_rss_mib": 273.65625
+            }
+          },
+          "generator_lag_p95_ms": 7.304711,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 40,
+            "max_idle_in_transaction": 30,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 200,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 1442,
+            "successful": 1442,
+            "failed": 0
+          },
+          "attempted": 3504,
+          "successful": 3504,
+          "successful_within_window": 3304,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 58.4,
+          "successful_rps_within_window": 55.06666666666667,
+          "completed_after_window": 200,
+          "latency_ms": {
+            "successful": {
+              "p50": 2453.260411,
+              "p95": 2722.428343,
+              "p99": 2770.779192,
+              "max": 2810.896704,
+              "samples": 3504
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 2453.260411,
+              "p95": 2722.428343,
+              "p99": 2770.779192,
+              "max": 2810.896704,
+              "samples": 3504
+            }
+          },
+          "database": {
+            "verified_successes": 3504,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 115.46504016808005,
+              "peak_rss_mib": 188.39453125
+            },
+            "redis": {
+              "cpu_percent_mean": 1.45,
+              "peak_rss_mib": 13.8203125
+            },
+            "db": {
+              "cpu_percent_mean": 18.856268660594484,
+              "peak_rss_mib": 1014.3828125
+            },
+            "generator": {
+              "cpu_percent_mean": 8.557924943664107,
+              "peak_rss_mib": 302.44921875
+            }
+          },
+          "generator_lag_p95_ms": 10.462958,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 37,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 300,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 1620,
+            "successful": 1620,
+            "failed": 0
+          },
+          "attempted": 3300,
+          "successful": 3300,
+          "successful_within_window": 3147,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 55.0,
+          "successful_rps_within_window": 52.45,
+          "completed_after_window": 153,
+          "latency_ms": {
+            "successful": {
+              "p50": 4353.803251,
+              "p95": 4757.273772,
+              "p99": 5066.190653,
+              "max": 5287.297925,
+              "samples": 3300
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 4353.803251,
+              "p95": 4757.273772,
+              "p99": 5066.190653,
+              "max": 5287.297925,
+              "samples": 3300
+            }
+          },
+          "database": {
+            "verified_successes": 3300,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 115.35042364190957,
+              "peak_rss_mib": 206.3359375
+            },
+            "redis": {
+              "cpu_percent_mean": 1.4675709759728914,
+              "peak_rss_mib": 13.94140625
+            },
+            "db": {
+              "cpu_percent_mean": 18.771418373230897,
+              "peak_rss_mib": 1040.5390625
+            },
+            "generator": {
+              "cpu_percent_mean": 8.521188213197764,
+              "peak_rss_mib": 326.4609375
+            }
+          },
+          "generator_lag_p95_ms": 12.304085,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 35,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 500,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 1776,
+            "successful": 1776,
+            "failed": 0
+          },
+          "attempted": 3500,
+          "successful": 3500,
+          "successful_within_window": 3000,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 58.333333333333336,
+          "successful_rps_within_window": 50.0,
+          "completed_after_window": 500,
+          "latency_ms": {
+            "successful": {
+              "p50": 7682.725504,
+              "p95": 7830.449627,
+              "p99": 7859.077361,
+              "max": 8036.239031,
+              "samples": 3500
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 7682.725504,
+              "p95": 7830.449627,
+              "p99": 7859.077361,
+              "max": 8036.239031,
+              "samples": 3500
+            }
+          },
+          "database": {
+            "verified_successes": 3500,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 115.99602849424373,
+              "peak_rss_mib": 243.0078125
+            },
+            "redis": {
+              "cpu_percent_mean": 1.521805534384761,
+              "peak_rss_mib": 14.046875
+            },
+            "db": {
+              "cpu_percent_mean": 20.981912220385027,
+              "peak_rss_mib": 1025.30078125
+            },
+            "generator": {
+              "cpu_percent_mean": 8.611237847971296,
+              "peak_rss_mib": 374.53125
+            }
+          },
+          "generator_lag_p95_ms": 13.76309,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 37,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          }
+        },
+        {
+          "clients": 800,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 2131,
+            "successful": 734,
+            "failed": 1397
+          },
+          "attempted": 4390,
+          "successful": 0,
+          "successful_within_window": 0,
+          "errors": {
+            "RetriesExceeded": 4390
+          },
+          "error_percent": 100.0,
+          "sent_rps": 73.16666666666667,
+          "successful_rps_within_window": 0.0,
+          "completed_after_window": 800,
+          "latency_ms": {
+            "successful": null,
+            "failed": {
+              "p50": 10015.418544,
+              "p95": 10114.491438,
+              "p99": 10163.674146,
+              "max": 10309.559652,
+              "samples": 4390
+            },
+            "all_attempts": {
+              "p50": 10015.418544,
+              "p95": 10114.491438,
+              "p99": 10163.674146,
+              "max": 10309.559652,
+              "samples": 4390
+            }
+          },
+          "database": {
+            "verified_successes": 0,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 2789
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 109.97313474914829,
+              "peak_rss_mib": 619.41796875
+            },
+            "redis": {
+              "cpu_percent_mean": 1.2000000000000002,
+              "peak_rss_mib": 13.9921875
+            },
+            "db": {
+              "cpu_percent_mean": 19.616666666666564,
+              "peak_rss_mib": 947.4140625
+            },
+            "generator": {
+              "cpu_percent_mean": 46.14418585636359,
+              "peak_rss_mib": 1133.30859375
+            }
+          },
+          "generator_lag_p95_ms": 25.232942,
+          "database_wait_samples": {
+            "samples": 115,
+            "max_connections": 40,
+            "max_idle_in_transaction": 35,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "backend_pool_limit_error_observed": false,
+          "request_error_chain": [
+            {
+              "type": "RetriesExceeded",
+              "message": "URL http://127.0.0.1:54847/api/rooms/1/messages/upload: 0, original=timed out"
+            },
+            {
+              "type": "TimeoutError",
+              "message": "timed out"
+            }
+          ]
+        },
+        {
+          "clients": 1000,
+          "execution_state": "skipped_branch_stopped",
+          "reason": "Measurement errors 100.000% exceed stop threshold 50%"
+        },
+        {
+          "clients": 1500,
+          "execution_state": "skipped_branch_stopped",
+          "reason": "Measurement errors 100.000% exceed stop threshold 50%"
+        }
+      ],
+      "totals": {
+        "measured_levels": 6,
+        "attempted": 20346,
+        "successful": 15956,
+        "failed": 4390,
+        "database_verified_successes": 15956,
+        "persisted_without_http_success": 2789
+      }
+    },
+    "refresh_token": {
+      "endpoint": "POST /api/auth/refresh",
+      "token_chain": "One token chain per client; stop the client on unknown outcome without token reuse",
+      "measurement_groups": [
+        {
+          "client_levels": [
+            50,
+            100,
+            200,
+            300,
+            500,
+            800,
+            1000,
+            1500
+          ],
+          "execution_state": "complete",
+          "stop_reason": null
+        }
+      ],
+      "latency_comparison_client_levels": [
+        50,
+        100,
+        200,
+        300,
+        500,
+        800
+      ],
+      "high_load_evaluation_client_levels": [
+        1000,
+        1500
+      ],
+      "load_results": [
+        {
+          "clients": 50,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 916,
+            "successful": 916,
+            "failed": 0
+          },
+          "attempted": 2926,
+          "successful": 2926,
+          "successful_within_window": 2926,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 48.766666666666666,
+          "successful_rps_within_window": 48.766666666666666,
+          "completed_after_window": 0,
+          "latency_ms": {
+            "successful": {
+              "p50": 15.788995,
+              "p95": 41.342594,
+              "p99": 63.488999,
+              "max": 198.452926,
+              "samples": 2926
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 15.788995,
+              "p95": 41.342594,
+              "p99": 63.488999,
+              "max": 198.452926,
+              "samples": 2926
+            }
+          },
+          "database": {
+            "verified_successes": 2926,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 50,
+            "active_tokens_per_audited_user": {
+              "1": 50
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 38.58057085492877,
+              "peak_rss_mib": 133.796875
+            },
+            "redis": {
+              "cpu_percent_mean": 0.16666666666666663,
+              "peak_rss_mib": 13.24609375
+            },
+            "db": {
+              "cpu_percent_mean": 5.027594666823573,
+              "peak_rss_mib": 609.515625
+            },
+            "generator": {
+              "cpu_percent_mean": 7.6417294181528685,
+              "peak_rss_mib": 296.87890625
+            }
+          },
+          "generator_lag_p95_ms": 1.182651,
+          "database_wait_samples": {
+            "samples": 118,
+            "max_connections": 21,
+            "max_idle_in_transaction": 8,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 50,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "throughput_and_latency_at_full_client_count",
+          "latency_comparison_eligible": true
+        },
+        {
+          "clients": 100,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 1665,
+            "successful": 1665,
+            "failed": 0
+          },
+          "attempted": 5566,
+          "successful": 5566,
+          "successful_within_window": 5548,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 92.76666666666667,
+          "successful_rps_within_window": 92.46666666666667,
+          "completed_after_window": 18,
+          "latency_ms": {
+            "successful": {
+              "p50": 72.584467,
+              "p95": 185.090293,
+              "p99": 251.717329,
+              "max": 371.292834,
+              "samples": 5566
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 72.584467,
+              "p95": 185.090293,
+              "p99": 251.717329,
+              "max": 371.292834,
+              "samples": 5566
+            }
+          },
+          "database": {
+            "verified_successes": 5566,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 100,
+            "active_tokens_per_audited_user": {
+              "1": 100
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 73.73739680544104,
+              "peak_rss_mib": 139.16015625
+            },
+            "redis": {
+              "cpu_percent_mean": 0.13333333333333336,
+              "peak_rss_mib": 12.87890625
+            },
+            "db": {
+              "cpu_percent_mean": 9.219892770151194,
+              "peak_rss_mib": 695.50390625
+            },
+            "generator": {
+              "cpu_percent_mean": 13.222836588820588,
+              "peak_rss_mib": 297.46484375
+            }
+          },
+          "generator_lag_p95_ms": 1.155887,
+          "database_wait_samples": {
+            "samples": 117,
+            "max_connections": 29,
+            "max_idle_in_transaction": 20,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 100,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "throughput_and_latency_at_full_client_count",
+          "latency_comparison_eligible": true
+        },
+        {
+          "clients": 200,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 2784,
+            "successful": 2784,
+            "failed": 0
+          },
+          "attempted": 7516,
+          "successful": 7516,
+          "successful_within_window": 7448,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 125.26666666666667,
+          "successful_rps_within_window": 124.13333333333334,
+          "completed_after_window": 68,
+          "latency_ms": {
+            "successful": {
+              "p50": 598.832971,
+              "p95": 760.349077,
+              "p99": 827.566082,
+              "max": 917.107125,
+              "samples": 7516
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 598.832971,
+              "p95": 760.349077,
+              "p99": 827.566082,
+              "max": 917.107125,
+              "samples": 7516
+            }
+          },
+          "database": {
+            "verified_successes": 7516,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 200,
+            "active_tokens_per_audited_user": {
+              "1": 200
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 110.3730889145139,
+              "peak_rss_mib": 146.69921875
+            },
+            "redis": {
+              "cpu_percent_mean": 0.13333333333333336,
+              "peak_rss_mib": 13.19140625
+            },
+            "db": {
+              "cpu_percent_mean": 6.068520494691725,
+              "peak_rss_mib": 967.09765625
+            },
+            "generator": {
+              "cpu_percent_mean": 16.939492754328942,
+              "peak_rss_mib": 301.3046875
+            }
+          },
+          "generator_lag_p95_ms": 1.829407,
+          "database_wait_samples": {
+            "samples": 115,
+            "max_connections": 41,
+            "max_idle_in_transaction": 37,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 200,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "throughput_and_latency_at_full_client_count",
+          "latency_comparison_eligible": true
+        },
+        {
+          "clients": 300,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3205,
+            "successful": 3205,
+            "failed": 0
+          },
+          "attempted": 7631,
+          "successful": 7631,
+          "successful_within_window": 7457,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 127.18333333333334,
+          "successful_rps_within_window": 124.28333333333333,
+          "completed_after_window": 174,
+          "latency_ms": {
+            "successful": {
+              "p50": 1342.488381,
+              "p95": 1541.100727,
+              "p99": 1614.415237,
+              "max": 1746.997664,
+              "samples": 7631
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 1342.488381,
+              "p95": 1541.100727,
+              "p99": 1614.415237,
+              "max": 1746.997664,
+              "samples": 7631
+            }
+          },
+          "database": {
+            "verified_successes": 7631,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 300,
+            "active_tokens_per_audited_user": {
+              "1": 300
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 112.53981526719117,
+              "peak_rss_mib": 149.9609375
+            },
+            "redis": {
+              "cpu_percent_mean": 0.15,
+              "peak_rss_mib": 12.84765625
+            },
+            "db": {
+              "cpu_percent_mean": 11.092674796031234,
+              "peak_rss_mib": 990.51953125
+            },
+            "generator": {
+              "cpu_percent_mean": 19.09313411413505,
+              "peak_rss_mib": 305.55078125
+            }
+          },
+          "generator_lag_p95_ms": 1.191377,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 41,
+            "max_idle_in_transaction": 31,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 300,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "throughput_and_latency_at_full_client_count",
+          "latency_comparison_eligible": true
+        },
+        {
+          "clients": 500,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3560,
+            "successful": 3560,
+            "failed": 0
+          },
+          "attempted": 7552,
+          "successful": 7552,
+          "successful_within_window": 7176,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 125.86666666666666,
+          "successful_rps_within_window": 119.6,
+          "completed_after_window": 376,
+          "latency_ms": {
+            "successful": {
+              "p50": 2947.169834,
+              "p95": 3212.59219,
+              "p99": 3325.547937,
+              "max": 3473.40157,
+              "samples": 7552
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 2947.169834,
+              "p95": 3212.59219,
+              "p99": 3325.547937,
+              "max": 3473.40157,
+              "samples": 7552
+            }
+          },
+          "database": {
+            "verified_successes": 7552,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 500,
+            "active_tokens_per_audited_user": {
+              "1": 500
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 113.00188293324581,
+              "peak_rss_mib": 160.1953125
+            },
+            "redis": {
+              "cpu_percent_mean": 0.13333333333333336,
+              "peak_rss_mib": 12.99609375
+            },
+            "db": {
+              "cpu_percent_mean": 12.244444215113731,
+              "peak_rss_mib": 923.375
+            },
+            "generator": {
+              "cpu_percent_mean": 19.203917392819843,
+              "peak_rss_mib": 314.109375
+            }
+          },
+          "generator_lag_p95_ms": 1.17554,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 40,
+            "max_idle_in_transaction": 28,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 500,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "throughput_and_latency_at_full_client_count",
+          "latency_comparison_eligible": true
+        },
+        {
+          "clients": 800,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3867,
+            "successful": 3867,
+            "failed": 0
+          },
+          "attempted": 7583,
+          "successful": 7583,
+          "successful_within_window": 6916,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 126.38333333333334,
+          "successful_rps_within_window": 115.26666666666667,
+          "completed_after_window": 667,
+          "latency_ms": {
+            "successful": {
+              "p50": 5301.038843,
+              "p95": 5604.737742,
+              "p99": 5680.323533,
+              "max": 5840.260443,
+              "samples": 7583
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 5301.038843,
+              "p95": 5604.737742,
+              "p99": 5680.323533,
+              "max": 5840.260443,
+              "samples": 7583
+            }
+          },
+          "database": {
+            "verified_successes": 7583,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 800,
+            "active_tokens_per_audited_user": {
+              "1": 800
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 112.78887677192091,
+              "peak_rss_mib": 175.8359375
+            },
+            "redis": {
+              "cpu_percent_mean": 0.13333333333333333,
+              "peak_rss_mib": 13.12890625
+            },
+            "db": {
+              "cpu_percent_mean": 12.228781465440735,
+              "peak_rss_mib": 913.78125
+            },
+            "generator": {
+              "cpu_percent_mean": 19.5166334542905,
+              "peak_rss_mib": 328.5546875
+            }
+          },
+          "generator_lag_p95_ms": 1.165553,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 40,
+            "max_idle_in_transaction": 32,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 800,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "throughput_and_latency_at_full_client_count",
+          "latency_comparison_eligible": true
+        },
+        {
+          "clients": 1000,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 3966,
+            "successful": 3966,
+            "failed": 0
+          },
+          "attempted": 7268,
+          "successful": 7268,
+          "successful_within_window": 6356,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 121.13333333333334,
+          "successful_rps_within_window": 105.93333333333334,
+          "completed_after_window": 912,
+          "latency_ms": {
+            "successful": {
+              "p50": 7211.298395,
+              "p95": 7624.90715,
+              "p99": 7747.828348,
+              "max": 7942.190224,
+              "samples": 7268
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 7211.298395,
+              "p95": 7624.90715,
+              "p99": 7747.828348,
+              "max": 7942.190224,
+              "samples": 7268
+            }
+          },
+          "database": {
+            "verified_successes": 7268,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 1000,
+            "active_tokens_per_audited_user": {
+              "1": 1000
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 112.70546278618363,
+              "peak_rss_mib": 185.41796875
+            },
+            "redis": {
+              "cpu_percent_mean": 0.15000000000000002,
+              "peak_rss_mib": 13.21875
+            },
+            "db": {
+              "cpu_percent_mean": 12.226291701154974,
+              "peak_rss_mib": 980.6328125
+            },
+            "generator": {
+              "cpu_percent_mean": 19.546558115759023,
+              "peak_rss_mib": 338.08984375
+            }
+          },
+          "generator_lag_p95_ms": 1.201965,
+          "database_wait_samples": {
+            "samples": 116,
+            "max_connections": 40,
+            "max_idle_in_transaction": 30,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "actual_measurement_clients": 1000,
+          "disabled_clients": 0,
+          "warmup_stopped_clients": 0,
+          "requested_client_coverage_percent": 100.0,
+          "evaluation_basis": "active_clients_warmup_errors_and_processed_requests",
+          "latency_comparison_eligible": false,
+          "latency_comparison_note": "Raw latency retained for traceability; not used to evaluate the nominal1000/1500client level"
+        },
+        {
+          "clients": 1500,
+          "execution_state": "complete",
+          "warmup": {
+            "attempted": 4002,
+            "successful": 2668,
+            "failed": 1334
+          },
+          "attempted": 6652,
+          "successful": 6652,
+          "successful_within_window": 6615,
+          "errors": {},
+          "error_percent": 0.0,
+          "sent_rps": 110.86666666666666,
+          "successful_rps_within_window": 110.25,
+          "completed_after_window": 37,
+          "latency_ms": {
+            "successful": {
+              "p50": 320.410699,
+              "p95": 584.936221,
+              "p99": 715.755019,
+              "max": 851.3373,
+              "samples": 6652
+            },
+            "failed": null,
+            "all_attempts": {
+              "p50": 320.410699,
+              "p95": 584.936221,
+              "p99": 715.755019,
+              "max": 851.3373,
+              "samples": 6652
+            }
+          },
+          "database": {
+            "verified_successes": 6652,
+            "missing_successes": 0,
+            "inconsistent_successes": 0,
+            "rooms_without_owner": 0,
+            "persisted_without_http_success": 0,
+            "audited_measurement_users": 166,
+            "active_tokens_per_audited_user": {
+              "1": 166
+            }
+          },
+          "resources": {
+            "backend": {
+              "cpu_percent_mean": 109.90282985752539,
+              "peak_rss_mib": 210.8671875
+            },
+            "redis": {
+              "cpu_percent_mean": 0.13333333333333336,
+              "peak_rss_mib": 13.09765625
+            },
+            "db": {
+              "cpu_percent_mean": 9.712826050973582,
+              "peak_rss_mib": 957.390625
+            },
+            "generator": {
+              "cpu_percent_mean": 21.87059644963968,
+              "peak_rss_mib": 360.296875
+            }
+          },
+          "generator_lag_p95_ms": 1.463124,
+          "database_wait_samples": {
+            "samples": 115,
+            "max_connections": 41,
+            "max_idle_in_transaction": 33,
+            "samples_with_50_idle_in_transaction": 0,
+            "max_ungranted_locks": 0
+          },
+          "backend_pool_limit_error_observed": false,
+          "actual_measurement_clients": 166,
+          "disabled_clients": 1334,
+          "warmup_stopped_clients": 1334,
+          "requested_client_coverage_percent": 11.066666666666666,
+          "evaluation_basis": "active_clients_warmup_errors_and_processed_requests",
+          "latency_comparison_eligible": false,
+          "latency_comparison_note": "Raw latency retained for traceability; not used to evaluate the nominal1000/1500client level"
+        }
+      ],
+      "totals": {
+        "measured_levels": 8,
+        "attempted": 52694,
+        "successful": 52694,
+        "failed": 0,
+        "database_verified_successes": 52694,
+        "persisted_without_http_success": 0,
+        "collected_levels": 8,
+        "full_client_levels": 7,
+        "warmup_failed_requests": 1334,
+        "highest_observed_full_client_level": 1000
+      }
+    }
+  }
+}
