@@ -1,0 +1,5355 @@
+{
+  "schema_version": 2,
+  "architecture": "mesh",
+  "experiments": {
+    "presentation_60_people": {
+      "schema_version": 1,
+      "method": "project-mesh-sfu-v2",
+      "variant": "before",
+      "state": "complete",
+      "date": "2026-12-05T15:28:25.094345+07:00",
+      "configuration": {
+        "scenarios": [
+          "presentation"
+        ],
+        "presentation_people": 60,
+        "call_counts": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "server_core_levels": [
+          2
+        ],
+        "generator_cores": 2,
+        "repeats": 1,
+        "backend_workers": 4,
+        "warmup_seconds": 10,
+        "measure_seconds": 180,
+        "rest_seconds": 5,
+        "setup_seconds": 60,
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "video_bitrate_kbps": 2000,
+        "fixture_seconds": 6,
+        "chat_interval_seconds": 5,
+        "poll_interval_seconds": 10,
+        "chat_drain_seconds": 5,
+        "join_stagger_seconds": 0.05,
+        "http_timeout_seconds": 10,
+        "min_free_before_mib": 1024,
+        "min_free_during_mib": 512,
+        "stop_branch_on_boundary": false,
+        "measure_leave": false,
+        "criteria": {
+          "source_ratio_min": 0.98,
+          "receive_fps_ratio_min": 0.95,
+          "audio_pps_ratio_min": 0.95,
+          "sequence_gap_fraction_max": 0.01,
+          "http_failure_fraction_max": 0.01,
+          "chat_delivery_fraction_min": 1.0,
+          "application_rate_fraction_min": 0.95,
+          "http_p95_ms_max": 2000,
+          "join_ready_seconds_max": 120
+        },
+        "seed_group_size": 60,
+        "seed_rooms_per_group": 6,
+        "seed_groups": 6,
+        "seed_messages_per_room": 0,
+        "seed_attachments_per_room": 0
+      },
+      "source": {
+        "architecture": "mesh",
+        "sha256": "5837abf28cf6ec35e115ce944b2b8488c9c71fa3aa412417d8867016982b6c4d",
+        "provenance": "historical 1c003b542a69df0836ee66b6ac9e9e1701405524; benchmark-only patch: remove admission cap 6, guard cap check when zero; loopback-only configuration"
+      },
+      "toolchain": {
+        "pion": "v4.1.3",
+        "livekit_go_sdk": "v2.9.2",
+        "livekit_server": "v1.13.11",
+        "media": "one-layer VP8/Opus; encoded-frame accounting; no decoding",
+        "native": "role-aware project clients; loopback SDK patch; chat and optional measured API leave"
+      },
+      "environment": {
+        "cpu": {
+          "logical_cpus": 4,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu.max": "400000 100000",
+          "cpu.stat": "usage_usec 82412452\nuser_usec 67179020\nsystem_usec 15233432\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1730\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+          "cpuset.cpus.effective": "0-3",
+          "quota_cores": 4.0,
+          "effective_cpu_cores": 4.0
+        },
+        "memory": {
+          "effective_total_mib": 30720.0,
+          "effective_available_mib": 28158.9609375,
+          "host_available_mib": 30542.796875,
+          "host_total_mib": 32098.921875
+        },
+        "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+        "packages": {
+          "attrs": "26.1.0",
+          "aiosignal": "1.4.0",
+          "psycopg": "3.3.9",
+          "redis": "8.1.0",
+          "supabase-auth": "2.34.1",
+          "psycopg-binary": "3.3.9",
+          "supabase": "2.34.1",
+          "multidict": "7.2.1",
+          "cffi": "2.1.1",
+          "starlette": "1.10.0",
+          "psutil": "7.2.2",
+          "types-protobuf": "7.35.1.20261122",
+          "uvicorn": "0.54.0",
+          "pip": "24.0",
+          "h11": "0.16.0",
+          "pyasn1": "0.6.5",
+          "aiohappyeyeballs": "2.7.1",
+          "annotated-doc": "0.0.7",
+          "email-validator": "2.4.0",
+          "click": "8.5.1",
+          "annotated-types": "0.8.0",
+          "PyJWT": "2.15.1",
+          "typing_extensions": "4.16.0",
+          "typing-inspection": "0.4.5",
+          "pydantic_core": "2.50.4",
+          "PyYAML": "6.0.4",
+          "fastapi": "0.165.0",
+          "pycparser": "3.12",
+          "idna": "3.21",
+          "certifi": "2026.11.20",
+          "anyio": "4.16.0",
+          "opentelemetry-api": "1.46.1",
+          "pydantic": "2.14.3",
+          "httpcore": "1.0.9",
+          "pyasn1_modules": "0.4.2",
+          "python-dotenv": "1.2.4",
+          "livekit-api": "2.0.1",
+          "propcache": "0.5.4",
+          "pydantic-settings": "2.16.3",
+          "yarl": "1.25.1",
+          "google-auth": "2.62.2",
+          "httptools": "0.9.0",
+          "python-multipart": "0.0.34",
+          "realtime": "2.34.1",
+          "h2": "4.4.1",
+          "storage3": "2.34.1",
+          "frozenlist": "1.8.0",
+          "postgrest": "2.34.1",
+          "urllib3": "2.8.0",
+          "watchfiles": "1.3.0",
+          "protobuf": "7.36.2",
+          "hpack": "4.2.0",
+          "websockets": "15.0.1",
+          "supabase-functions": "2.34.1",
+          "wrapt": "2.5.2",
+          "bcrypt": "5.0.0",
+          "deprecation": "2.1.0",
+          "uvloop": "0.23.0",
+          "packaging": "26.4",
+          "dnspython": "2.9.2",
+          "passlib": "1.7.4",
+          "hyperframe": "6.1.0",
+          "httpx": "0.28.1",
+          "cryptography": "51.0.1",
+          "requests": "2.34.2",
+          "charset-normalizer": "3.5.3",
+          "livekit-protocol": "2.0.1",
+          "SQLAlchemy": "2.1.9",
+          "aiohttp": "3.14.5"
+        }
+      },
+      "cpu_profiles": {
+        "2": {
+          "server": [
+            0,
+            1
+          ],
+          "generator": [
+            2,
+            3
+          ],
+          "reserved_unused": []
+        }
+      },
+      "fixture": {
+        "profile": "1280x720_30fps_2000k_6s",
+        "codec": "VP8/Opus",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "video_target_kbps": 2000,
+        "actual_video_file_mbps": 1.9473173333333333,
+        "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+        "video_command": [
+          "/usr/bin/ffmpeg",
+          "-nostdin",
+          "-y",
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "testsrc2=size=1280x720:rate=30",
+          "-t",
+          "6",
+          "-an",
+          "-c:v",
+          "libvpx",
+          "-deadline",
+          "realtime",
+          "-cpu-used",
+          "6",
+          "-threads",
+          "2",
+          "-b:v",
+          "2000k",
+          "-minrate",
+          "2000k",
+          "-maxrate",
+          "2000k",
+          "-bufsize",
+          "4000k",
+          "-g",
+          "60",
+          "-pix_fmt",
+          "yuv420p",
+          "-f",
+          "ivf",
+          "/tmp/teamchat_mesh_sfu_project/run/fixtures/1280x720_30fps_2000k_6s/video.ivf"
+        ],
+        "audio_command": [
+          "/usr/bin/ffmpeg",
+          "-nostdin",
+          "-y",
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "sine=frequency=440:sample_rate=48000",
+          "-t",
+          "6",
+          "-c:a",
+          "libopus",
+          "-ac",
+          "2",
+          "-b:a",
+          "32k",
+          "-frame_duration",
+          "20",
+          "-f",
+          "ogg",
+          "/tmp/teamchat_mesh_sfu_project/run/fixtures/1280x720_30fps_2000k_6s/audio.ogg"
+        ],
+        "sha256": {
+          "video.ivf": "3fe4b338950431fd5ed0cab2b5042d8a0946e44b35d0bf5fa5b1af7a507cfe88",
+          "audio.ogg": "8b2887c990256efd75154ddad17ca28a3e80758c757b739d3d42166928ae12fb"
+        }
+      },
+      "resource_scope": "all application services share server CPUs; generator CPUs fixed; RAM footprint observed, no per-server hard RAM cgroup imposed",
+      "local_only": {
+        "supabase": false,
+        "livekit_cloud": false,
+        "external_ice": false,
+        "source_env_copied": false
+      },
+      "admission_policy": {
+        "max_people_per_call": 0,
+        "zero_means": "no configured cap",
+        "historical_mesh_original_cap": 6,
+        "benchmark_mesh_cap_disabled": true
+      },
+      "workload": {
+        "phases": [
+          "admission",
+          "media_with_chat_and_status"
+        ],
+        "measure_leave": false,
+        "cleanup": "disconnect native transports, then stop isolated services and reset local database before next case",
+        "presentation": "one camera+microphone presenter; all others receive; no screen-share track",
+        "group6": "six video+audio publishers and receivers per call",
+        "mesh": "full participant mesh PeerConnections as in historical client; nonpublishers receive-only",
+        "client": "native Pion with preencoded video; does not measure browser encode/decode/render, adaptive layers, Internet or NAT/TURN"
+      },
+      "results": [
+        {
+          "execution": "complete",
+          "seconds": 180.000165024,
+          "ready": false,
+          "users": 60,
+          "healthy_users": 0,
+          "video_streams": 28,
+          "audio_streams": 28,
+          "encoded_complete_fps": {
+            "min": 29.96663919325185,
+            "median": 29.96663919325185,
+            "max": 29.96663919325185
+          },
+          "audio_packets_per_second": {
+            "min": 49.86106539848635,
+            "median": 49.86106539848635,
+            "max": 49.86106539848635
+          },
+          "sequence_gap_fraction_max": 0,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.998887973108395,
+          "source_audio_ratio_min": 0.9972213079697271,
+          "upload_rtp_mbps": {
+            "min": 0,
+            "median": 0.0,
+            "max": 56.627582394943566
+          },
+          "total_client_upload_rtp_mbps": 56.627582394943566,
+          "receive_payload_mbps": 55.90506359068214,
+          "peer_connections_total": 2415,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities"
+          ],
+          "expected_video_streams": 59,
+          "expected_audio_streams": 59,
+          "expected_streams_per_kind": 59,
+          "video_publishers": 1,
+          "audio_publishers": 1,
+          "publisher_upload_rtp_mbps": {
+            "min": 56.627582394943566,
+            "median": 56.627582394943566,
+            "max": 56.627582394943566
+          },
+          "media_identities_match": false,
+          "scenario": "presentation",
+          "server_cores": 2,
+          "calls": 1,
+          "repeat": 1,
+          "variant": "before",
+          "people": 60,
+          "chat": {
+            "messages_attempted": 36,
+            "messages_successful": 36,
+            "expected_deliveries": 2160,
+            "received_deliveries": 2160,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 2160,
+              "p50_ms": 25.659,
+              "p95_ms": 48.731199999999866,
+              "max_ms": 53.652
+            },
+            "target_messages": 36,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 79.118806015,
+          "lifecycle": {
+            "requested": 60,
+            "admitted": 60,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 60,
+              "p50_ms": 201.78949999999998,
+              "p95_ms": 280.5320999999999,
+              "max_ms": 360.294
+            }
+          },
+          "media_http": {
+            "attempts": 72,
+            "successes": 72,
+            "failures": 0,
+            "p95_ms": 101.96885,
+            "latency_all_attempts": {
+              "count": 72,
+              "p50_ms": 31.4135,
+              "p95_ms": 101.96885,
+              "max_ms": 120.775
+            },
+            "latency_success_only": {
+              "count": 72,
+              "p50_ms": 31.4135,
+              "p95_ms": 101.96885,
+              "max_ms": 120.775
+            },
+            "status_counts": {
+              "201": 36,
+              "200": 36
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/rooms/{id}/messages": {
+                "attempts": 36,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 36,
+                  "p50_ms": 30.372999999999998,
+                  "p95_ms": 45.66675,
+                  "max_ms": 53.046
+                }
+              },
+              "/api/calls/{id}": {
+                "attempts": 18,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 18,
+                  "p50_ms": 95.0405,
+                  "p95_ms": 116.72135,
+                  "max_ms": 120.775
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 18,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 18,
+                  "p50_ms": 20.283,
+                  "p95_ms": 35.461149999999996,
+                  "max_ms": 38.658
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 60,
+            "successes": 60,
+            "failures": 0,
+            "p95_ms": 280.3563999999999,
+            "latency_all_attempts": {
+              "count": 60,
+              "p50_ms": 201.40699999999998,
+              "p95_ms": 280.3563999999999,
+              "max_ms": 360.016
+            },
+            "latency_success_only": {
+              "count": 60,
+              "p50_ms": 201.40699999999998,
+              "p95_ms": 280.3563999999999,
+              "max_ms": 360.016
+            },
+            "status_counts": {
+              "201": 60
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 60,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 60,
+                  "p50_ms": 201.40699999999998,
+                  "p95_ms": 280.3563999999999,
+                  "max_ms": 360.016
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1800,
+            "p50_ms": 0.529,
+            "p95_ms": 1.1300499999999998,
+            "max_ms": 32.991
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.5376983968396338,
+                "cpu_cores_peak": 1.5433638700754875,
+                "rss_mib_peak": 1061.27734375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.02480055831194416,
+                "cpu_cores_peak": 0.2845239419651054,
+                "rss_mib_peak": 568.91796875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0020620688933526586,
+                "cpu_cores_peak": 0.019282977178866782,
+                "rss_mib_peak": 14.265625
+              },
+              "db": {
+                "cpu_cores_mean": 0.0027865795856117015,
+                "cpu_cores_peak": 0.076720991520419,
+                "rss_mib_peak": 232.58984375
+              }
+            },
+            "measurement_samples": 343,
+            "livekit_network": null,
+            "available_ram_mib_min": 26385.32421875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.029649206790908506,
+              "rss_sum_mib_peak": 815.65234375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.6324225465172303,
+                "cpu_cores_peak": 1.9923674379558451,
+                "rss_mib_peak": 944.6796875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.4297018427129523,
+                "cpu_cores_peak": 1.6914033426340358,
+                "rss_mib_peak": 567.7109375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.006731953196507974,
+                "cpu_cores_peak": 0.05564983567638048,
+                "rss_mib_peak": 19.6640625
+              },
+              "db": {
+                "cpu_cores_mean": 0.06782760390443883,
+                "cpu_cores_peak": 0.36108610685445675,
+                "rss_mib_peak": 176.15625
+              }
+            },
+            "measurement_samples": 151,
+            "livekit_network": null,
+            "available_ram_mib_min": 26512.16015625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.5042613998138992,
+              "rss_sum_mib_peak": 763.4140625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 132,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 97852275\nuser_usec 80417504\nsystem_usec 17434771\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1934\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 314151288\nuser_usec 245599806\nsystem_usec 68551482\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4683\nnr_throttled 1\nthrottled_usec 74\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 2410510,
+            "NoPorts": 538,
+            "InErrors": 12360,
+            "OutDatagrams": 2423874,
+            "RcvbufErrors": 12360,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.5649017350677572,
+                "cpu_cores_peak": 1.9923674379558451,
+                "rss_mib_peak": 1061.28515625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.14206367505123338,
+                "cpu_cores_peak": 1.6914033426340358,
+                "rss_mib_peak": 568.91796875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.003425855683636721,
+                "cpu_cores_peak": 0.05564983567638048,
+                "rss_mib_peak": 19.6640625
+              },
+              "db": {
+                "cpu_cores_mean": 0.02150271120580495,
+                "cpu_cores_peak": 0.36108610685445675,
+                "rss_mib_peak": 235.25
+              }
+            },
+            "measurement_samples": 524,
+            "livekit_network": null,
+            "available_ram_mib_min": 26385.32421875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.16699224194067508,
+              "rss_sum_mib_peak": 818.30078125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 0,
+                "reference": 60
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 28,
+                "reference": 59
+              },
+              "audio_coverage": {
+                "observed": 28,
+                "reference": 59
+              }
+            },
+            "generator_constrained": false,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "application_or_media_degradation",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.001021741,
+          "ready": false,
+          "users": 120,
+          "healthy_users": 1,
+          "video_streams": 57,
+          "audio_streams": 57,
+          "encoded_complete_fps": {
+            "min": 29.76094217791766,
+            "median": 29.805386370081806,
+            "max": 29.805386370081806
+          },
+          "audio_packets_per_second": {
+            "min": 49.24416491787608,
+            "median": 49.25527596591711,
+            "max": 49.27749806199918
+          },
+          "sequence_gap_fraction_max": 0.0005612244897959184,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9920314059305887,
+          "source_audio_ratio_min": 0.9851055193183421,
+          "upload_rtp_mbps": {
+            "min": 0,
+            "median": 0.0,
+            "max": 82.46557616410969
+          },
+          "total_client_upload_rtp_mbps": 114.572953733976,
+          "receive_payload_mbps": 113.11099976585551,
+          "peer_connections_total": 4647,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities"
+          ],
+          "expected_video_streams": 118,
+          "expected_audio_streams": 118,
+          "expected_streams_per_kind": 118,
+          "video_publishers": 2,
+          "audio_publishers": 2,
+          "publisher_upload_rtp_mbps": {
+            "min": 32.1073775698663,
+            "median": 57.286476866988,
+            "max": 82.46557616410969
+          },
+          "media_identities_match": false,
+          "scenario": "presentation",
+          "server_cores": 2,
+          "calls": 2,
+          "repeat": 1,
+          "variant": "before",
+          "people": 60,
+          "chat": {
+            "messages_attempted": 72,
+            "messages_successful": 71,
+            "expected_deliveries": 4260,
+            "received_deliveries": 4260,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 4260,
+              "p50_ms": 37.82,
+              "p95_ms": 92.30509999999997,
+              "max_ms": 159.457
+            },
+            "target_messages": 72,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 94.289033222,
+          "lifecycle": {
+            "requested": 120,
+            "admitted": 120,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 120,
+              "p50_ms": 127.17099999999999,
+              "p95_ms": 280.2781,
+              "max_ms": 373.809
+            }
+          },
+          "media_http": {
+            "attempts": 144,
+            "successes": 143,
+            "failures": 1,
+            "p95_ms": 135.3172,
+            "latency_all_attempts": {
+              "count": 144,
+              "p50_ms": 42.834500000000006,
+              "p95_ms": 135.3172,
+              "max_ms": 162.885
+            },
+            "latency_success_only": {
+              "count": 143,
+              "p50_ms": 42.908,
+              "p95_ms": 135.3668,
+              "max_ms": 162.885
+            },
+            "status_counts": {
+              "201": 71,
+              "200": 72,
+              "0": 1
+            },
+            "error_kinds": {
+              "transport_error": 1
+            },
+            "endpoints": {
+              "/api/rooms/{id}/messages": {
+                "attempts": 72,
+                "failures": 1,
+                "latency_all_attempts": {
+                  "count": 72,
+                  "p50_ms": 42.7775,
+                  "p95_ms": 97.03620000000001,
+                  "max_ms": 135.466
+                }
+              },
+              "/api/calls/{id}": {
+                "attempts": 36,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 36,
+                  "p50_ms": 109.51,
+                  "p95_ms": 158.135,
+                  "max_ms": 162.885
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 36,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 36,
+                  "p50_ms": 17.319,
+                  "p95_ms": 40.070499999999996,
+                  "max_ms": 42.761
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 120,
+            "successes": 120,
+            "failures": 0,
+            "p95_ms": 280.0911,
+            "latency_all_attempts": {
+              "count": 120,
+              "p50_ms": 127.0,
+              "p95_ms": 280.0911,
+              "max_ms": 373.643
+            },
+            "latency_success_only": {
+              "count": 120,
+              "p50_ms": 127.0,
+              "p95_ms": 280.0911,
+              "max_ms": 373.643
+            },
+            "status_counts": {
+              "201": 120
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 120,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 120,
+                  "p50_ms": 127.0,
+                  "p95_ms": 280.0911,
+                  "max_ms": 373.643
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1798,
+            "p50_ms": 0.4545,
+            "p95_ms": 1.2261499999999999,
+            "max_ms": 203.771
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.8526587596338608,
+                "cpu_cores_peak": 1.9908190077544974,
+                "rss_mib_peak": 1945.0546875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.03653136365516606,
+                "cpu_cores_peak": 0.4129127597745476,
+                "rss_mib_peak": 602.09375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0020078306741770657,
+                "cpu_cores_peak": 0.019013155479077316,
+                "rss_mib_peak": 14.3671875
+              },
+              "db": {
+                "cpu_cores_mean": 0.004127207496919527,
+                "cpu_cores_peak": 0.11218025995190856,
+                "rss_mib_peak": 313.765625
+              }
+            },
+            "measurement_samples": 337,
+            "livekit_network": null,
+            "available_ram_mib_min": 25389.84765625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.042666401826262614,
+              "rss_sum_mib_peak": 930.01171875,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.8906145361651775,
+                "cpu_cores_peak": 1.986426211881166,
+                "rss_mib_peak": 1799.07421875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.6689178661670405,
+                "cpu_cores_peak": 1.7947577530782464,
+                "rss_mib_peak": 600.140625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.007655712345259405,
+                "cpu_cores_peak": 0.05229001358893256,
+                "rss_mib_peak": 20.0546875
+              },
+              "db": {
+                "cpu_cores_mean": 0.10696731415737447,
+                "cpu_cores_peak": 0.35903390539899527,
+                "rss_mib_peak": 179.62109375
+              }
+            },
+            "measurement_samples": 177,
+            "livekit_network": null,
+            "available_ram_mib_min": 25556.28515625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.7835408926696742,
+              "rss_sum_mib_peak": 799.8125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 264,
+          "http_failures": 1,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 575592282\nuser_usec 436284557\nsystem_usec 139307724\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 7281\nnr_throttled 1\nthrottled_usec 74\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 929864923\nuser_usec 716499567\nsystem_usec 213365355\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 10185\nnr_throttled 1\nthrottled_usec 74\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 4565102,
+            "NoPorts": 953,
+            "InErrors": 48419,
+            "OutDatagrams": 4615086,
+            "RcvbufErrors": 48419,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.8655044889458023,
+                "cpu_cores_peak": 1.9908190077544974,
+                "rss_mib_peak": 1945.0546875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.2441378798784106,
+                "cpu_cores_peak": 1.7947577530782464,
+                "rss_mib_peak": 602.09375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.003863705319539633,
+                "cpu_cores_peak": 0.05229001358893256,
+                "rss_mib_peak": 20.0546875
+              },
+              "db": {
+                "cpu_cores_mean": 0.03784361371013373,
+                "cpu_cores_peak": 0.35903390539899527,
+                "rss_mib_peak": 316.18359375
+              }
+            },
+            "measurement_samples": 544,
+            "livekit_network": null,
+            "available_ram_mib_min": 25389.84765625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.2858451989080839,
+              "rss_sum_mib_peak": 933.484375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 1,
+                "reference": 120
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 57,
+                "reference": 118
+              },
+              "audio_coverage": {
+                "observed": 57,
+                "reference": 118
+              }
+            },
+            "generator_constrained": false,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "application_or_media_degradation",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.000871642,
+          "ready": false,
+          "users": 180,
+          "healthy_users": 2,
+          "video_streams": 55,
+          "audio_streams": 55,
+          "encoded_complete_fps": {
+            "min": 29.294302588086133,
+            "median": 29.47207950498709,
+            "max": 29.60541219266281
+          },
+          "audio_packets_per_second": {
+            "min": 48.76087498874113,
+            "median": 48.81643027527268,
+            "max": 48.82754133257899
+          },
+          "sequence_gap_fraction_max": 0,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9764767529362044,
+          "source_audio_ratio_min": 0.9752174997748226,
+          "upload_rtp_mbps": {
+            "min": 0,
+            "median": 0.0,
+            "max": 57.93863770138865
+          },
+          "total_client_upload_rtp_mbps": 115.41199121145087,
+          "receive_payload_mbps": 108.02343219021955,
+          "peer_connections_total": 6745,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 177,
+          "expected_audio_streams": 177,
+          "expected_streams_per_kind": 177,
+          "video_publishers": 3,
+          "audio_publishers": 3,
+          "publisher_upload_rtp_mbps": {
+            "min": 27.6521459179346,
+            "median": 29.82120759212762,
+            "max": 57.93863770138865
+          },
+          "media_identities_match": false,
+          "scenario": "presentation",
+          "server_cores": 2,
+          "calls": 3,
+          "repeat": 1,
+          "variant": "before",
+          "people": 60,
+          "chat": {
+            "messages_attempted": 108,
+            "messages_successful": 108,
+            "expected_deliveries": 6480,
+            "received_deliveries": 6480,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 6480,
+              "p50_ms": 46.1845,
+              "p95_ms": 147.76919999999984,
+              "max_ms": 261.228
+            },
+            "target_messages": 108,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 112.94116106,
+          "lifecycle": {
+            "requested": 180,
+            "admitted": 180,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 180,
+              "p50_ms": 151.61,
+              "p95_ms": 248.25644999999997,
+              "max_ms": 296.108
+            }
+          },
+          "media_http": {
+            "attempts": 216,
+            "successes": 216,
+            "failures": 0,
+            "p95_ms": 186.73525,
+            "latency_all_attempts": {
+              "count": 216,
+              "p50_ms": 52.043499999999995,
+              "p95_ms": 186.73525,
+              "max_ms": 318.566
+            },
+            "latency_success_only": {
+              "count": 216,
+              "p50_ms": 52.043499999999995,
+              "p95_ms": 186.73525,
+              "max_ms": 318.566
+            },
+            "status_counts": {
+              "201": 108,
+              "200": 108
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/rooms/{id}/messages": {
+                "attempts": 108,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 108,
+                  "p50_ms": 52.043499999999995,
+                  "p95_ms": 168.06054999999967,
+                  "max_ms": 264.71
+                }
+              },
+              "/api/calls/{id}": {
+                "attempts": 54,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 54,
+                  "p50_ms": 148.895,
+                  "p95_ms": 219.29074999999972,
+                  "max_ms": 318.566
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 54,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 54,
+                  "p50_ms": 18.863,
+                  "p95_ms": 38.813449999999996,
+                  "max_ms": 43.996
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 180,
+            "successes": 180,
+            "failures": 0,
+            "p95_ms": 248.10484999999997,
+            "latency_all_attempts": {
+              "count": 180,
+              "p50_ms": 151.43650000000002,
+              "p95_ms": 248.10484999999997,
+              "max_ms": 295.919
+            },
+            "latency_success_only": {
+              "count": 180,
+              "p50_ms": 151.43650000000002,
+              "p95_ms": 248.10484999999997,
+              "max_ms": 295.919
+            },
+            "status_counts": {
+              "201": 180
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 180,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 180,
+                  "p50_ms": 151.43650000000002,
+                  "p95_ms": 248.10484999999997,
+                  "max_ms": 295.919
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1800,
+            "p50_ms": 0.42,
+            "p95_ms": 1.37015,
+            "max_ms": 186.003
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.9603248485027266,
+                "cpu_cores_peak": 1.9982828319914743,
+                "rss_mib_peak": 2558.4296875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.05019740607419836,
+                "cpu_cores_peak": 0.5544046464043184,
+                "rss_mib_peak": 636.48828125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0020613807155886116,
+                "cpu_cores_peak": 0.018693910077845134,
+                "rss_mib_peak": 14.390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.005849864192886593,
+                "cpu_cores_peak": 0.12835427023089843,
+                "rss_mib_peak": 392.05859375
+              }
+            },
+            "measurement_samples": 332,
+            "livekit_network": null,
+            "available_ram_mib_min": 24700.8828125,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.05810865098267358,
+              "rss_sum_mib_peak": 1042.83984375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.8831543527851208,
+                "cpu_cores_peak": 2.003558257473374,
+                "rss_mib_peak": 2338.4453125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.8133453819761454,
+                "cpu_cores_peak": 1.7797021661665895,
+                "rss_mib_peak": 633.90234375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.008238875996490745,
+                "cpu_cores_peak": 0.07416701221792635,
+                "rss_mib_peak": 18.6875
+              },
+              "db": {
+                "cpu_cores_mean": 0.13465689800716057,
+                "cpu_cores_peak": 0.3755537090627829,
+                "rss_mib_peak": 178.80078125
+              }
+            },
+            "measurement_samples": 211,
+            "livekit_network": null,
+            "available_ram_mib_min": 24950.453125,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.9562411559797968,
+              "rss_sum_mib_peak": 831.390625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 396,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 1418934928\nuser_usec 1079864905\nsystem_usec 339070022\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 13106\nnr_throttled 1\nthrottled_usec 74\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 1855880894\nuser_usec 1431862028\nsystem_usec 424018866\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 16209\nnr_throttled 1\nthrottled_usec 74\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 4555045,
+            "NoPorts": 1886,
+            "InErrors": 141184,
+            "OutDatagrams": 4698742,
+            "RcvbufErrors": 141184,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.9371640120769763,
+                "cpu_cores_peak": 2.003558257473374,
+                "rss_mib_peak": 2569.05859375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.33658502903181364,
+                "cpu_cores_peak": 1.8366696416519588,
+                "rss_mib_peak": 636.48828125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.004389678169191279,
+                "cpu_cores_peak": 0.07416701221792635,
+                "rss_mib_peak": 18.6875
+              },
+              "db": {
+                "cpu_cores_mean": 0.053805834617954865,
+                "cpu_cores_peak": 0.3755537090627829,
+                "rss_mib_peak": 397.26171875
+              }
+            },
+            "measurement_samples": 574,
+            "livekit_network": null,
+            "available_ram_mib_min": 24690.140625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.39478054181895983,
+              "rss_sum_mib_peak": 1052.4140625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 2,
+                "reference": 180
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 55,
+                "reference": 177
+              },
+              "audio_coverage": {
+                "observed": 55,
+                "reference": 177
+              },
+              "video_source": {
+                "observed": 0.9764767529362044,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.9752174997748226,
+                "reference": 0.98
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.001052558,
+          "ready": false,
+          "users": 240,
+          "healthy_users": 5,
+          "video_streams": 57,
+          "audio_streams": 57,
+          "encoded_complete_fps": {
+            "min": 28.666499038039476,
+            "median": 28.777609499427225,
+            "max": 28.78316502249661
+          },
+          "audio_packets_per_second": {
+            "min": 47.327501028112074,
+            "median": 47.43861148949982,
+            "max": 47.44416701256921
+          },
+          "sequence_gap_fraction_max": 0.000585480093676815,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9555499679346492,
+          "source_audio_ratio_min": 0.9465500205622415,
+          "upload_rtp_mbps": {
+            "min": 0,
+            "median": 0.0,
+            "max": 50.460168665254386
+          },
+          "total_client_upload_rtp_mbps": 127.93605042159244,
+          "receive_payload_mbps": 109.0597966235477,
+          "peer_connections_total": 8892,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 236,
+          "expected_audio_streams": 236,
+          "expected_streams_per_kind": 236,
+          "video_publishers": 4,
+          "audio_publishers": 4,
+          "publisher_upload_rtp_mbps": {
+            "min": 23.189146000438132,
+            "median": 27.143367877949963,
+            "max": 50.460168665254386
+          },
+          "media_identities_match": false,
+          "scenario": "presentation",
+          "server_cores": 2,
+          "calls": 4,
+          "repeat": 1,
+          "variant": "before",
+          "people": 60,
+          "chat": {
+            "messages_attempted": 144,
+            "messages_successful": 144,
+            "expected_deliveries": 8640,
+            "received_deliveries": 8640,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 8640,
+              "p50_ms": 74.39150000000001,
+              "p95_ms": 288.0966499999999,
+              "max_ms": 1105.984
+            },
+            "target_messages": 144,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 138.626165944,
+          "lifecycle": {
+            "requested": 240,
+            "admitted": 240,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 240,
+              "p50_ms": 150.269,
+              "p95_ms": 317.3086999999999,
+              "max_ms": 370.68
+            }
+          },
+          "media_http": {
+            "attempts": 288,
+            "successes": 288,
+            "failures": 0,
+            "p95_ms": 292.5761999999999,
+            "latency_all_attempts": {
+              "count": 288,
+              "p50_ms": 92.5625,
+              "p95_ms": 292.5761999999999,
+              "max_ms": 642.267
+            },
+            "latency_success_only": {
+              "count": 288,
+              "p50_ms": 92.5625,
+              "p95_ms": 292.5761999999999,
+              "max_ms": 642.267
+            },
+            "status_counts": {
+              "200": 144,
+              "201": 144
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/{id}": {
+                "attempts": 72,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 72,
+                  "p50_ms": 212.922,
+                  "p95_ms": 309.6291500000001,
+                  "max_ms": 338.896
+                }
+              },
+              "/api/rooms/{id}/messages": {
+                "attempts": 144,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 144,
+                  "p50_ms": 92.5625,
+                  "p95_ms": 312.67069999999995,
+                  "max_ms": 642.267
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 72,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 72,
+                  "p50_ms": 33.565,
+                  "p95_ms": 60.70550000000004,
+                  "max_ms": 91.436
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 240,
+            "successes": 240,
+            "failures": 0,
+            "p95_ms": 316.7341999999999,
+            "latency_all_attempts": {
+              "count": 240,
+              "p50_ms": 150.1025,
+              "p95_ms": 316.7341999999999,
+              "max_ms": 370.153
+            },
+            "latency_success_only": {
+              "count": 240,
+              "p50_ms": 150.1025,
+              "p95_ms": 316.7341999999999,
+              "max_ms": 370.153
+            },
+            "status_counts": {
+              "201": 240
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 240,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 240,
+                  "p50_ms": 150.1025,
+                  "p95_ms": 316.7341999999999,
+                  "max_ms": 370.153
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1774,
+            "p50_ms": 0.3725,
+            "p95_ms": 2.1022999999999983,
+            "max_ms": 814.31
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.1461566287592257,
+                "cpu_cores_peak": 1.9690626670301308,
+                "rss_mib_peak": 3238.05078125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.06453446314576324,
+                "cpu_cores_peak": 0.7396152562492412,
+                "rss_mib_peak": 655.37109375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0022888520665884874,
+                "cpu_cores_peak": 0.03665977925315268,
+                "rss_mib_peak": 14.25390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.008597151664746998,
+                "cpu_cores_peak": 0.2191106653293231,
+                "rss_mib_peak": 523.26171875
+              }
+            },
+            "measurement_samples": 324,
+            "livekit_network": null,
+            "available_ram_mib_min": 23954.92578125,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.07542046687709866,
+              "rss_sum_mib_peak": 1192.734375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.9426067133878359,
+                "cpu_cores_peak": 2.122710143645528,
+                "rss_mib_peak": 2893.97265625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.9024773617305897,
+                "cpu_cores_peak": 1.79596585828893,
+                "rss_mib_peak": 651.80078125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0083723107774111,
+                "cpu_cores_peak": 0.038845985534299694,
+                "rss_mib_peak": 17.671875
+              },
+              "db": {
+                "cpu_cores_mean": 0.15185639547993926,
+                "cpu_cores_peak": 0.3839225044819144,
+                "rss_mib_peak": 189.34765625
+              }
+            },
+            "measurement_samples": 256,
+            "livekit_network": null,
+            "available_ram_mib_min": 24346.24609375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 1.06270606798794,
+              "rss_sum_mib_peak": 854.69140625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 528,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 2589743943\nuser_usec 1979659541\nsystem_usec 610084402\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 19539\nnr_throttled 1\nthrottled_usec 74\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 3143746008\nuser_usec 2430838408\nsystem_usec 712907599\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 22909\nnr_throttled 7\nthrottled_usec 2039\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 4707512,
+            "NoPorts": 8298,
+            "InErrors": 231412,
+            "OutDatagrams": 4948098,
+            "RcvbufErrors": 231412,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.059953970615448,
+                "cpu_cores_peak": 2.122710143645528,
+                "rss_mib_peak": 3238.05859375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.42264420064831865,
+                "cpu_cores_peak": 1.9004430971848407,
+                "rss_mib_peak": 655.37890625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.004874034801091643,
+                "cpu_cores_peak": 0.038845985534299694,
+                "rss_mib_peak": 20.50390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.0690092000496024,
+                "cpu_cores_peak": 0.3839225044819144,
+                "rss_mib_peak": 531.171875
+              }
+            },
+            "measurement_samples": 613,
+            "livekit_network": null,
+            "available_ram_mib_min": 23954.92578125,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.49652743549901274,
+              "rss_sum_mib_peak": 1207.0546875,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 5,
+                "reference": 240
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 57,
+                "reference": 236
+              },
+              "audio_coverage": {
+                "observed": 57,
+                "reference": 236
+              },
+              "video_source": {
+                "observed": 0.9555499679346492,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.9465500205622415,
+                "reference": 0.98
+              },
+              "received_audio": {
+                "observed": 47.327501028112074,
+                "reference": 47.5
+              },
+              "join_latency": {
+                "observed": 138.626165944,
+                "reference": 120
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.000131537,
+          "ready": false,
+          "users": 300,
+          "healthy_users": 4,
+          "video_streams": 31,
+          "audio_streams": 31,
+          "encoded_complete_fps": {
+            "min": 28.84997891755735,
+            "median": 28.905534432515097,
+            "max": 28.93331218999397
+          },
+          "audio_packets_per_second": {
+            "min": 47.96663161451765,
+            "median": 48.01107602648385,
+            "max": 48.06107598994582
+          },
+          "sequence_gap_fraction_max": 0.00023126734505087883,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9616659639185784,
+          "source_audio_ratio_min": 0.9588881881706911,
+          "upload_rtp_mbps": {
+            "min": 0,
+            "median": 0.0,
+            "max": 35.09381915480172
+          },
+          "total_client_upload_rtp_mbps": 109.07157473917931,
+          "receive_payload_mbps": 59.65089285389171,
+          "peer_connections_total": 11099,
+          "write_errors": 0,
+          "measurement_notes": [
+            "backend WebSocket disconnected",
+            "backend WebSocket disconnected",
+            "backend WebSocket disconnected",
+            "backend WebSocket disconnected",
+            "backend WebSocket disconnected",
+            "backend WebSocket disconnected",
+            "mesh connection state failed",
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 295,
+          "expected_audio_streams": 295,
+          "expected_streams_per_kind": 295,
+          "video_publishers": 5,
+          "audio_publishers": 5,
+          "publisher_upload_rtp_mbps": {
+            "min": 0,
+            "median": 25.333485931718123,
+            "max": 35.09381915480172
+          },
+          "media_identities_match": false,
+          "scenario": "presentation",
+          "server_cores": 2,
+          "calls": 5,
+          "repeat": 1,
+          "variant": "before",
+          "people": 60,
+          "chat": {
+            "messages_attempted": 180,
+            "messages_successful": 180,
+            "expected_deliveries": 10800,
+            "received_deliveries": 10584,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 10584,
+              "p50_ms": 90.39750000000001,
+              "p95_ms": 721.02745,
+              "max_ms": 1520.481
+            },
+            "target_messages": 180,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 159.517906031,
+          "lifecycle": {
+            "requested": 300,
+            "admitted": 300,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 300,
+              "p50_ms": 154.7755,
+              "p95_ms": 299.2995,
+              "max_ms": 348.147
+            }
+          },
+          "media_http": {
+            "attempts": 360,
+            "successes": 360,
+            "failures": 0,
+            "p95_ms": 718.1213500000001,
+            "latency_all_attempts": {
+              "count": 360,
+              "p50_ms": 119.283,
+              "p95_ms": 718.1213500000001,
+              "max_ms": 1121.135
+            },
+            "latency_success_only": {
+              "count": 360,
+              "p50_ms": 119.283,
+              "p95_ms": 718.1213500000001,
+              "max_ms": 1121.135
+            },
+            "status_counts": {
+              "201": 180,
+              "200": 180
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/rooms/{id}/messages": {
+                "attempts": 180,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 180,
+                  "p50_ms": 104.903,
+                  "p95_ms": 718.2507999999998,
+                  "max_ms": 872.289
+                }
+              },
+              "/api/calls/{id}": {
+                "attempts": 90,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 90,
+                  "p50_ms": 267.993,
+                  "p95_ms": 857.54515,
+                  "max_ms": 1121.135
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 90,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 90,
+                  "p50_ms": 34.5505,
+                  "p95_ms": 195.69009999999994,
+                  "max_ms": 501.641
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 300,
+            "successes": 300,
+            "failures": 0,
+            "p95_ms": 299.05325000000005,
+            "latency_all_attempts": {
+              "count": 300,
+              "p50_ms": 154.61700000000002,
+              "p95_ms": 299.05325000000005,
+              "max_ms": 347.977
+            },
+            "latency_success_only": {
+              "count": 300,
+              "p50_ms": 154.61700000000002,
+              "p95_ms": 299.05325000000005,
+              "max_ms": 347.977
+            },
+            "status_counts": {
+              "201": 300
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 300,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 300,
+                  "p50_ms": 154.61700000000002,
+                  "p95_ms": 299.05325000000005,
+                  "max_ms": 347.977
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1782,
+            "p50_ms": 0.48,
+            "p95_ms": 1.6354999999999982,
+            "max_ms": 385.389
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.0589562059840096,
+                "cpu_cores_peak": 1.9792626051306947,
+                "rss_mib_peak": 3607.5390625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.08572449639742376,
+                "cpu_cores_peak": 1.1605618677048768,
+                "rss_mib_peak": 685.65625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.002225165383450326,
+                "cpu_cores_peak": 0.03629694181054442,
+                "rss_mib_peak": 14.3515625
+              },
+              "db": {
+                "cpu_cores_mean": 0.01123708518642412,
+                "cpu_cores_peak": 0.23357687447255848,
+                "rss_mib_peak": 504.3828125
+              }
+            },
+            "measurement_samples": 324,
+            "livekit_network": null,
+            "available_ram_mib_min": 23527.37890625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.09918674696729832,
+              "rss_sum_mib_peak": 1203.65234375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.881215950781158,
+                "cpu_cores_peak": 2.204996025104252,
+                "rss_mib_peak": 2958.08984375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.9737737870262125,
+                "cpu_cores_peak": 1.816040911992806,
+                "rss_mib_peak": 683.28515625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.008734242524142965,
+                "cpu_cores_peak": 0.06627530621862714,
+                "rss_mib_peak": 17.6328125
+              },
+              "db": {
+                "cpu_cores_mean": 0.16299730293256728,
+                "cpu_cores_peak": 0.3672788266493422,
+                "rss_mib_peak": 185.7421875
+              }
+            },
+            "measurement_samples": 293,
+            "livekit_network": null,
+            "available_ram_mib_min": 24219.12109375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 1.145505332482923,
+              "rss_sum_mib_peak": 886.51171875,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 660,
+          "http_failures": 0,
+          "unexpected_connection_events": [
+            "backend WebSocket disconnected",
+            "mesh connection state failed"
+          ],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 4182684122\nuser_usec 3212525678\nsystem_usec 970158443\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 26861\nnr_throttled 7\nthrottled_usec 2039\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 4775571690\nuser_usec 3705802418\nsystem_usec 1069769271\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 30451\nnr_throttled 15\nthrottled_usec 4543\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 2967832,
+            "NoPorts": 16605,
+            "InErrors": 11722,
+            "OutDatagrams": 2998451,
+            "RcvbufErrors": 11722,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.9816883963443486,
+                "cpu_cores_peak": 2.204996025104252,
+                "rss_mib_peak": 3607.703125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.4941642947777838,
+                "cpu_cores_peak": 1.8272106202564191,
+                "rss_mib_peak": 685.65625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0052451946374335685,
+                "cpu_cores_peak": 0.06627530621862714,
+                "rss_mib_peak": 23.7421875
+              },
+              "db": {
+                "cpu_cores_mean": 0.08046351773594898,
+                "cpu_cores_peak": 0.3672788266493422,
+                "rss_mib_peak": 510.359375
+              }
+            },
+            "measurement_samples": 651,
+            "livekit_network": null,
+            "available_ram_mib_min": 23526.7578125,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.5798730071511664,
+              "rss_sum_mib_peak": 1219.1328125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 4,
+                "reference": 300
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 31,
+                "reference": 295
+              },
+              "audio_coverage": {
+                "observed": 31,
+                "reference": 295
+              },
+              "video_source": {
+                "observed": 0.9616659639185784,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.9588881881706911,
+                "reference": 0.98
+              },
+              "connection_events": {
+                "observed": [
+                  "backend WebSocket disconnected",
+                  "mesh connection state failed"
+                ],
+                "reference": []
+              },
+              "join_latency": {
+                "observed": 159.517906031,
+                "reference": 120
+              },
+              "chat_delivery": {
+                "observed": 0.98,
+                "reference": 1.0
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.000440854,
+          "ready": false,
+          "users": 360,
+          "healthy_users": 40,
+          "video_streams": 58,
+          "audio_streams": 58,
+          "encoded_complete_fps": {
+            "min": 27.74993203517479,
+            "median": 27.91659829364431,
+            "max": 27.961042629236182
+          },
+          "audio_packets_per_second": {
+            "min": 45.822109995219556,
+            "median": 45.9109986664033,
+            "max": 46.13877588631164
+          },
+          "sequence_gap_fraction_max": 0.0014449127031908489,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9249977345058263,
+          "source_audio_ratio_min": 0.9169977540992895,
+          "upload_rtp_mbps": {
+            "min": 0,
+            "median": 0.0,
+            "max": 35.81524245948389
+          },
+          "total_client_upload_rtp_mbps": 146.88125208229164,
+          "receive_payload_mbps": 107.89316734925333,
+          "peer_connections_total": 13953,
+          "write_errors": 0,
+          "measurement_notes": [
+            "backend WebSocket disconnected",
+            "backend WebSocket disconnected",
+            "mesh signal send error",
+            "backend WebSocket disconnected",
+            "mesh signal send error",
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 354,
+          "expected_audio_streams": 354,
+          "expected_streams_per_kind": 354,
+          "video_publishers": 6,
+          "audio_publishers": 6,
+          "publisher_upload_rtp_mbps": {
+            "min": 0,
+            "median": 27.34382691869182,
+            "max": 35.81524245948389
+          },
+          "media_identities_match": false,
+          "scenario": "presentation",
+          "server_cores": 2,
+          "calls": 6,
+          "repeat": 1,
+          "variant": "before",
+          "people": 60,
+          "chat": {
+            "messages_attempted": 216,
+            "messages_successful": 216,
+            "expected_deliveries": 12960,
+            "received_deliveries": 12852,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 12852,
+              "p50_ms": 137.226,
+              "p95_ms": 414.08615,
+              "max_ms": 1947.085
+            },
+            "target_messages": 216,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 250.591656513,
+          "lifecycle": {
+            "requested": 360,
+            "admitted": 360,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 360,
+              "p50_ms": 151.6805,
+              "p95_ms": 314.28625000000005,
+              "max_ms": 455.673
+            }
+          },
+          "media_http": {
+            "attempts": 432,
+            "successes": 432,
+            "failures": 0,
+            "p95_ms": 537.7761999999999,
+            "latency_all_attempts": {
+              "count": 432,
+              "p50_ms": 168.8815,
+              "p95_ms": 537.7761999999999,
+              "max_ms": 1736.454
+            },
+            "latency_success_only": {
+              "count": 432,
+              "p50_ms": 168.8815,
+              "p95_ms": 537.7761999999999,
+              "max_ms": 1736.454
+            },
+            "status_counts": {
+              "201": 216,
+              "200": 216
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/rooms/{id}/messages": {
+                "attempts": 216,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 216,
+                  "p50_ms": 166.05450000000002,
+                  "p95_ms": 423.57825,
+                  "max_ms": 1736.454
+                }
+              },
+              "/api/calls/{id}": {
+                "attempts": 108,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 108,
+                  "p50_ms": 380.7285,
+                  "p95_ms": 610.3742,
+                  "max_ms": 838.361
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 108,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 108,
+                  "p50_ms": 71.24350000000001,
+                  "p95_ms": 158.2466499999998,
+                  "max_ms": 336.972
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 360,
+            "successes": 360,
+            "failures": 0,
+            "p95_ms": 313.5064500000001,
+            "latency_all_attempts": {
+              "count": 360,
+              "p50_ms": 151.477,
+              "p95_ms": 313.5064500000001,
+              "max_ms": 455.493
+            },
+            "latency_success_only": {
+              "count": 360,
+              "p50_ms": 151.477,
+              "p95_ms": 313.5064500000001,
+              "max_ms": 455.493
+            },
+            "status_counts": {
+              "201": 360
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 360,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 360,
+                  "p50_ms": 151.477,
+                  "p95_ms": 313.5064500000001,
+                  "max_ms": 455.493
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1732,
+            "p50_ms": 0.48,
+            "p95_ms": 2.5878499999999938,
+            "max_ms": 1419.909
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.4710396712224114,
+                "cpu_cores_peak": 2.1970289354033636,
+                "rss_mib_peak": 4917.03515625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.10492317921349528,
+                "cpu_cores_peak": 1.4078331824821768,
+                "rss_mib_peak": 685.14453125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0023934730536765447,
+                "cpu_cores_peak": 0.017939095326079933,
+                "rss_mib_peak": 14.62890625
+              },
+              "db": {
+                "cpu_cores_mean": 0.014973122126488133,
+                "cpu_cores_peak": 0.2681035438127422,
+                "rss_mib_peak": 719.6953125
+              }
+            },
+            "measurement_samples": 312,
+            "livekit_network": null,
+            "available_ram_mib_min": 22140.4609375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.12228977439365983,
+              "rss_sum_mib_peak": 1419.296875,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.1020312926391043,
+                "cpu_cores_peak": 2.0808731691307267,
+                "rss_mib_peak": 4491.2890625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.81207557262523,
+                "cpu_cores_peak": 1.8870817020297095,
+                "rss_mib_peak": 680.91796875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.008541021897173994,
+                "cpu_cores_peak": 0.0510986385648582,
+                "rss_mib_peak": 17.5859375
+              },
+              "db": {
+                "cpu_cores_mean": 0.13446122790457563,
+                "cpu_cores_peak": 0.3687849827122278,
+                "rss_mib_peak": 192.46484375
+              }
+            },
+            "measurement_samples": 454,
+            "livekit_network": null,
+            "available_ram_mib_min": 22638.27734375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.9550778224269797,
+              "rss_sum_mib_peak": 880.30859375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 792,
+          "http_failures": 0,
+          "unexpected_connection_events": [
+            "backend WebSocket disconnected",
+            "mesh signal send error"
+          ],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 6272632552\nuser_usec 4818680627\nsystem_usec 1453951924\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 35320\nnr_throttled 65\nthrottled_usec 22607\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 7161557795\nuser_usec 5551718820\nsystem_usec 1609838975\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 39830\nnr_throttled 68\nthrottled_usec 24524\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 6106274,
+            "NoPorts": 12792,
+            "InErrors": 579,
+            "OutDatagrams": 6122153,
+            "RcvbufErrors": 579,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.2644245527258167,
+                "cpu_cores_peak": 2.1970289354033636,
+                "rss_mib_peak": 4917.1953125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.5122973157084372,
+                "cpu_cores_peak": 2.069488581722186,
+                "rss_mib_peak": 685.1484375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.005905828464004692,
+                "cpu_cores_peak": 0.0510986385648582,
+                "rss_mib_peak": 19.75
+              },
+              "db": {
+                "cpu_cores_mean": 0.0831256457489984,
+                "cpu_cores_peak": 0.3687849827122278,
+                "rss_mib_peak": 727.8828125
+              }
+            },
+            "measurement_samples": 799,
+            "livekit_network": null,
+            "available_ram_mib_min": 22140.4609375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.6013287899214403,
+              "rss_sum_mib_peak": 1432.78125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 40,
+                "reference": 360
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 58,
+                "reference": 354
+              },
+              "audio_coverage": {
+                "observed": 58,
+                "reference": 354
+              },
+              "video_source": {
+                "observed": 0.9249977345058263,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.9169977540992895,
+                "reference": 0.98
+              },
+              "received_fps": {
+                "observed": 27.74993203517479,
+                "reference": 28.5
+              },
+              "received_audio": {
+                "observed": 45.822109995219556,
+                "reference": 47.5
+              },
+              "connection_events": {
+                "observed": [
+                  "backend WebSocket disconnected",
+                  "mesh signal send error"
+                ],
+                "reference": []
+              },
+              "join_latency": {
+                "observed": 250.591656513,
+                "reference": 120
+              },
+              "chat_delivery": {
+                "observed": 0.9916666666666667,
+                "reference": 1.0
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        }
+      ],
+      "skipped": [],
+      "observed_envelopes": [
+        {
+          "scenario": "presentation",
+          "server_cores": 2,
+          "highest_contiguous_observed_calls": null,
+          "first_boundary_calls": 1,
+          "boundary_may_be_generator_limited": false,
+          "proven_maximum": false,
+          "levels": [
+            {
+              "calls": 1,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 2,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 3,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 4,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 5,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 6,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            }
+          ],
+          "meaning": "highest tested consecutive level meeting configured reference conditions in every repeat; not a production maximum",
+          "observed_resources": {
+            "server_cpu_cores_median": null,
+            "server_rss_sum_mib_peak": null
+          },
+          "people_per_call": 60,
+          "people_at_observed_level": null
+        }
+      ],
+      "resource_scaling": [],
+      "paired_architecture_comparisons": [
+        {
+          "scenario": "presentation",
+          "calls": 1,
+          "people": 60,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 56.627582394943566,
+          "sfu_publisher_upload_mbps": 2.024713753976216,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "presentation",
+          "calls": 2,
+          "people": 60,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 57.286476866988,
+          "sfu_publisher_upload_mbps": 2.02414789037957,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "presentation",
+          "calls": 3,
+          "people": 60,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 29.82120759212762,
+          "sfu_publisher_upload_mbps": 2.019369442657032,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "presentation",
+          "calls": 4,
+          "people": 60,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 27.143367877949963,
+          "sfu_publisher_upload_mbps": 2.0025445360805003,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "presentation",
+          "calls": 5,
+          "people": 60,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 25.333485931718123,
+          "sfu_publisher_upload_mbps": 1.9502881320539007,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "presentation",
+          "calls": 6,
+          "people": 60,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 27.34382691869182,
+          "sfu_publisher_upload_mbps": 1.9322445941712416,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        }
+      ],
+      "synthetic_seed": {
+        "layout": {
+          "groups": 6,
+          "group_size": 60,
+          "rooms_per_group": 6,
+          "messages": 0,
+          "attachments": 0
+        },
+        "counts": {
+          "users": 360,
+          "rooms": 36,
+          "memberships": 2160,
+          "messages": 0,
+          "attachments": 0
+        },
+        "random_seed": 42
+      }
+    },
+    "group_call_6_people": {
+      "schema_version": 1,
+      "method": "project-mesh-sfu-v2",
+      "variant": "before",
+      "state": "complete",
+      "date": "2026-12-05T18:27:46.789947+07:00",
+      "configuration": {
+        "scenarios": [
+          "group6"
+        ],
+        "presentation_people": 60,
+        "call_counts": [
+          4,
+          6,
+          8,
+          10,
+          12
+        ],
+        "server_core_levels": [
+          2
+        ],
+        "generator_cores": 2,
+        "repeats": 1,
+        "backend_workers": 4,
+        "warmup_seconds": 10,
+        "measure_seconds": 180,
+        "rest_seconds": 5,
+        "setup_seconds": 60,
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "video_bitrate_kbps": 2000,
+        "fixture_seconds": 6,
+        "chat_interval_seconds": 5,
+        "poll_interval_seconds": 10,
+        "chat_drain_seconds": 5,
+        "join_stagger_seconds": 0.05,
+        "http_timeout_seconds": 10,
+        "min_free_before_mib": 1024,
+        "min_free_during_mib": 512,
+        "stop_branch_on_boundary": false,
+        "measure_leave": false,
+        "criteria": {
+          "source_ratio_min": 0.98,
+          "receive_fps_ratio_min": 0.95,
+          "audio_pps_ratio_min": 0.95,
+          "sequence_gap_fraction_max": 0.01,
+          "http_failure_fraction_max": 0.01,
+          "chat_delivery_fraction_min": 1.0,
+          "application_rate_fraction_min": 0.95,
+          "http_p95_ms_max": 2000,
+          "join_ready_seconds_max": 120
+        },
+        "seed_group_size": 32,
+        "seed_rooms_per_group": 12,
+        "seed_groups": 3,
+        "seed_messages_per_room": 0,
+        "seed_attachments_per_room": 0
+      },
+      "source": {
+        "architecture": "mesh",
+        "sha256": "5837abf28cf6ec35e115ce944b2b8488c9c71fa3aa412417d8867016982b6c4d",
+        "provenance": "historical 1c003b542a69df0836ee66b6ac9e9e1701405524; benchmark-only patch: remove admission cap 6, guard cap check when zero; loopback-only configuration"
+      },
+      "toolchain": {
+        "pion": "v4.1.3",
+        "livekit_go_sdk": "v2.9.2",
+        "livekit_server": "v1.13.11",
+        "media": "one-layer VP8/Opus; encoded-frame accounting; no decoding",
+        "native": "role-aware project clients; loopback SDK patch; chat and optional measured API leave"
+      },
+      "environment": {
+        "cpu": {
+          "logical_cpus": 4,
+          "affinity": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "cpu.max": "400000 100000",
+          "cpu.stat": "usage_usec 17373233943\nuser_usec 12880709043\nsystem_usec 4492524900\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 106638\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+          "cpuset.cpus.effective": "0-3",
+          "quota_cores": 4.0,
+          "effective_cpu_cores": 4.0
+        },
+        "memory": {
+          "effective_total_mib": 30720.0,
+          "effective_available_mib": 27961.62109375,
+          "host_available_mib": 30359.703125,
+          "host_total_mib": 32098.921875
+        },
+        "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+        "packages": {
+          "attrs": "26.1.0",
+          "aiosignal": "1.4.0",
+          "psycopg": "3.3.9",
+          "redis": "8.1.0",
+          "supabase-auth": "2.34.1",
+          "psycopg-binary": "3.3.9",
+          "supabase": "2.34.1",
+          "multidict": "7.2.1",
+          "cffi": "2.1.1",
+          "starlette": "1.10.0",
+          "psutil": "7.2.2",
+          "types-protobuf": "7.35.1.20261122",
+          "uvicorn": "0.54.0",
+          "pip": "24.0",
+          "h11": "0.16.0",
+          "pyasn1": "0.6.5",
+          "aiohappyeyeballs": "2.7.1",
+          "annotated-doc": "0.0.7",
+          "email-validator": "2.4.0",
+          "click": "8.5.1",
+          "annotated-types": "0.8.0",
+          "PyJWT": "2.15.1",
+          "typing_extensions": "4.16.0",
+          "typing-inspection": "0.4.5",
+          "pydantic_core": "2.50.4",
+          "PyYAML": "6.0.4",
+          "fastapi": "0.165.0",
+          "pycparser": "3.12",
+          "idna": "3.21",
+          "certifi": "2026.11.20",
+          "anyio": "4.16.0",
+          "opentelemetry-api": "1.46.1",
+          "pydantic": "2.14.3",
+          "httpcore": "1.0.9",
+          "pyasn1_modules": "0.4.2",
+          "python-dotenv": "1.2.4",
+          "livekit-api": "2.0.1",
+          "propcache": "0.5.4",
+          "pydantic-settings": "2.16.3",
+          "yarl": "1.25.1",
+          "google-auth": "2.62.2",
+          "httptools": "0.9.0",
+          "python-multipart": "0.0.34",
+          "realtime": "2.34.1",
+          "h2": "4.4.1",
+          "storage3": "2.34.1",
+          "frozenlist": "1.8.0",
+          "postgrest": "2.34.1",
+          "urllib3": "2.8.0",
+          "watchfiles": "1.3.0",
+          "protobuf": "7.36.2",
+          "hpack": "4.2.0",
+          "websockets": "15.0.1",
+          "supabase-functions": "2.34.1",
+          "wrapt": "2.5.2",
+          "bcrypt": "5.0.0",
+          "deprecation": "2.1.0",
+          "uvloop": "0.23.0",
+          "packaging": "26.4",
+          "dnspython": "2.9.2",
+          "passlib": "1.7.4",
+          "hyperframe": "6.1.0",
+          "httpx": "0.28.1",
+          "cryptography": "51.0.1",
+          "requests": "2.34.2",
+          "charset-normalizer": "3.5.3",
+          "livekit-protocol": "2.0.1",
+          "SQLAlchemy": "2.1.9",
+          "aiohttp": "3.14.5"
+        }
+      },
+      "cpu_profiles": {
+        "2": {
+          "server": [
+            0,
+            1
+          ],
+          "generator": [
+            2,
+            3
+          ],
+          "reserved_unused": []
+        }
+      },
+      "fixture": {
+        "profile": "1280x720_30fps_2000k_6s",
+        "codec": "VP8/Opus",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "video_target_kbps": 2000,
+        "actual_video_file_mbps": 1.9473173333333333,
+        "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+        "video_command": [
+          "/usr/bin/ffmpeg",
+          "-nostdin",
+          "-y",
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "testsrc2=size=1280x720:rate=30",
+          "-t",
+          "6",
+          "-an",
+          "-c:v",
+          "libvpx",
+          "-deadline",
+          "realtime",
+          "-cpu-used",
+          "6",
+          "-threads",
+          "2",
+          "-b:v",
+          "2000k",
+          "-minrate",
+          "2000k",
+          "-maxrate",
+          "2000k",
+          "-bufsize",
+          "4000k",
+          "-g",
+          "60",
+          "-pix_fmt",
+          "yuv420p",
+          "-f",
+          "ivf",
+          "/tmp/teamchat_mesh_sfu_project/run/fixtures/1280x720_30fps_2000k_6s/video.ivf"
+        ],
+        "audio_command": [
+          "/usr/bin/ffmpeg",
+          "-nostdin",
+          "-y",
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "sine=frequency=440:sample_rate=48000",
+          "-t",
+          "6",
+          "-c:a",
+          "libopus",
+          "-ac",
+          "2",
+          "-b:a",
+          "32k",
+          "-frame_duration",
+          "20",
+          "-f",
+          "ogg",
+          "/tmp/teamchat_mesh_sfu_project/run/fixtures/1280x720_30fps_2000k_6s/audio.ogg"
+        ],
+        "sha256": {
+          "video.ivf": "3fe4b338950431fd5ed0cab2b5042d8a0946e44b35d0bf5fa5b1af7a507cfe88",
+          "audio.ogg": "8b2887c990256efd75154ddad17ca28a3e80758c757b739d3d42166928ae12fb"
+        }
+      },
+      "resource_scope": "all application services share server CPUs; generator CPUs fixed; RAM footprint observed, no per-server hard RAM cgroup imposed",
+      "local_only": {
+        "supabase": false,
+        "livekit_cloud": false,
+        "external_ice": false,
+        "source_env_copied": false
+      },
+      "admission_policy": {
+        "max_people_per_call": 0,
+        "zero_means": "no configured cap",
+        "historical_mesh_original_cap": 6,
+        "benchmark_mesh_cap_disabled": true
+      },
+      "workload": {
+        "phases": [
+          "admission",
+          "media_with_chat_and_status"
+        ],
+        "measure_leave": false,
+        "cleanup": "disconnect native transports, then stop isolated services and reset local database before next case",
+        "presentation": "one camera+microphone presenter; all others receive; no screen-share track",
+        "group6": "six video+audio publishers and receivers per call",
+        "mesh": "full participant mesh PeerConnections as in historical client; nonpublishers receive-only",
+        "client": "native Pion with preencoded video; does not measure browser encode/decode/render, adaptive layers, Internet or NAT/TURN"
+      },
+      "results": [
+        {
+          "execution": "complete",
+          "seconds": 180.000155892,
+          "ready": true,
+          "users": 24,
+          "healthy_users": 24,
+          "video_streams": 120,
+          "audio_streams": 120,
+          "encoded_complete_fps": {
+            "min": 29.727752031562666,
+            "median": 29.80552974197976,
+            "max": 29.86664080016462
+          },
+          "audio_packets_per_second": {
+            "min": 49.30551285369439,
+            "median": 49.40829054245984,
+            "max": 49.70551250726802
+          },
+          "sequence_gap_fraction_max": 0,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9909250677187555,
+          "source_audio_ratio_min": 0.9861102570738878,
+          "upload_rtp_mbps": {
+            "min": 10.033388199305815,
+            "median": 10.060099731727403,
+            "max": 10.077308827934289
+          },
+          "total_client_upload_rtp_mbps": 241.39133849456366,
+          "receive_payload_mbps": 238.31546462514217,
+          "peer_connections_total": 120,
+          "write_errors": 0,
+          "measurement_notes": [],
+          "expected_video_streams": 120,
+          "expected_audio_streams": 120,
+          "expected_streams_per_kind": 120,
+          "video_publishers": 24,
+          "audio_publishers": 24,
+          "publisher_upload_rtp_mbps": {
+            "min": 10.033388199305815,
+            "median": 10.060099731727403,
+            "max": 10.077308827934289
+          },
+          "media_identities_match": true,
+          "scenario": "group6",
+          "server_cores": 2,
+          "calls": 4,
+          "repeat": 1,
+          "variant": "before",
+          "people": 6,
+          "chat": {
+            "messages_attempted": 144,
+            "messages_successful": 144,
+            "expected_deliveries": 864,
+            "received_deliveries": 864,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 864,
+              "p50_ms": 71.535,
+              "p95_ms": 145.08104999999992,
+              "max_ms": 273.496
+            },
+            "target_messages": 144,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 5.35073595,
+          "lifecycle": {
+            "requested": 24,
+            "admitted": 24,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 24,
+              "p50_ms": 49.058,
+              "p95_ms": 71.36379999999997,
+              "max_ms": 170.558
+            }
+          },
+          "media_http": {
+            "attempts": 288,
+            "successes": 288,
+            "failures": 0,
+            "p95_ms": 140.1076,
+            "latency_all_attempts": {
+              "count": 288,
+              "p50_ms": 67.5195,
+              "p95_ms": 140.1076,
+              "max_ms": 274.635
+            },
+            "latency_success_only": {
+              "count": 288,
+              "p50_ms": 67.5195,
+              "p95_ms": 140.1076,
+              "max_ms": 274.635
+            },
+            "status_counts": {
+              "200": 144,
+              "201": 144
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/{id}": {
+                "attempts": 72,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 72,
+                  "p50_ms": 80.742,
+                  "p95_ms": 147.63000000000002,
+                  "max_ms": 241.182
+                }
+              },
+              "/api/rooms/{id}/messages": {
+                "attempts": 144,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 144,
+                  "p50_ms": 76.719,
+                  "p95_ms": 146.80104999999998,
+                  "max_ms": 274.635
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 72,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 72,
+                  "p50_ms": 50.9075,
+                  "p95_ms": 116.80230000000002,
+                  "max_ms": 139.52
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 24,
+            "successes": 24,
+            "failures": 0,
+            "p95_ms": 71.19904999999997,
+            "latency_all_attempts": {
+              "count": 24,
+              "p50_ms": 48.8815,
+              "p95_ms": 71.19904999999997,
+              "max_ms": 170.364
+            },
+            "latency_success_only": {
+              "count": 24,
+              "p50_ms": 48.8815,
+              "p95_ms": 71.19904999999997,
+              "max_ms": 170.364
+            },
+            "status_counts": {
+              "201": 24
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 24,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 24,
+                  "p50_ms": 48.8815,
+                  "p95_ms": 71.19904999999997,
+                  "max_ms": 170.364
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1800,
+            "p50_ms": 0.444,
+            "p95_ms": 1.08205,
+            "max_ms": 34.434
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.9344098214173815,
+                "cpu_cores_peak": 1.3548654686598895,
+                "rss_mib_peak": 699.01953125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.039189610146672375,
+                "cpu_cores_peak": 0.5039326216186983,
+                "rss_mib_peak": 532.0
+              },
+              "redis": {
+                "cpu_cores_mean": 0.00223302621918361,
+                "cpu_cores_peak": 0.019118123113794745,
+                "rss_mib_peak": 16.0390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.006196647758234521,
+                "cpu_cores_peak": 0.13048128095083789,
+                "rss_mib_peak": 541.0859375
+              }
+            },
+            "measurement_samples": 338,
+            "livekit_network": null,
+            "available_ram_mib_min": 26782.5234375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.047619284124090513,
+              "rss_sum_mib_peak": 1086.75390625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.4978244879082346,
+                "cpu_cores_peak": 1.635803587794893,
+                "rss_mib_peak": 170.22265625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.6682336395383615,
+                "cpu_cores_peak": 1.617627992374951,
+                "rss_mib_peak": 525.02734375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.017232386119900432,
+                "cpu_cores_peak": 0.0908779770997163,
+                "rss_mib_peak": 16.07421875
+              },
+              "db": {
+                "cpu_cores_mean": 0.0823325114617465,
+                "cpu_cores_peak": 0.2475416602729925,
+                "rss_mib_peak": 178.984375
+              }
+            },
+            "measurement_samples": 11,
+            "livekit_network": null,
+            "available_ram_mib_min": 27369.66015625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.7677985371200085,
+              "rss_sum_mib_peak": 720.0859375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 312,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 17383074518\nuser_usec 12889488462\nsystem_usec 4493586055\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 106720\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 17595285567\nuser_usec 13039172693\nsystem_usec 4556112874\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 108727\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 6442856,
+            "NoPorts": 62,
+            "InErrors": 0,
+            "OutDatagrams": 6442952,
+            "RcvbufErrors": 0,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 0.9237079558143071,
+                "cpu_cores_peak": 1.635803587794893,
+                "rss_mib_peak": 699.03515625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.05550240881069202,
+                "cpu_cores_peak": 1.617627992374951,
+                "rss_mib_peak": 532.0
+              },
+              "redis": {
+                "cpu_cores_mean": 0.002597772509591345,
+                "cpu_cores_peak": 0.0908779770997163,
+                "rss_mib_peak": 16.07421875
+              },
+              "db": {
+                "cpu_cores_mean": 0.008043103347003975,
+                "cpu_cores_peak": 0.2475416602729925,
+                "rss_mib_peak": 541.08984375
+              }
+            },
+            "measurement_samples": 378,
+            "livekit_network": null,
+            "available_ram_mib_min": 26782.5234375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.06614328466728733,
+              "rss_sum_mib_peak": 1086.7578125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": true,
+            "observations": {},
+            "generator_constrained": false,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "observed_within_reference_envelope",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.005944149,
+          "ready": false,
+          "users": 36,
+          "healthy_users": 32,
+          "video_streams": 176,
+          "audio_streams": 176,
+          "encoded_complete_fps": {
+            "min": 29.387918410189837,
+            "median": 29.50735891034467,
+            "max": 29.621244038399283
+          },
+          "audio_packets_per_second": {
+            "min": 48.609505876968065,
+            "median": 48.79838852837571,
+            "max": 49.09837862178786
+          },
+          "sequence_gap_fraction_max": 0,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9797824594096686,
+          "source_audio_ratio_min": 0.9721901175393612,
+          "upload_rtp_mbps": {
+            "min": 7.964340548739398,
+            "median": 9.95632876721286,
+            "max": 9.990190760097686
+          },
+          "total_client_upload_rtp_mbps": 354.3810137025099,
+          "receive_payload_mbps": 345.88258461322533,
+          "peer_connections_total": 180,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 180,
+          "expected_audio_streams": 180,
+          "expected_streams_per_kind": 180,
+          "video_publishers": 36,
+          "audio_publishers": 36,
+          "publisher_upload_rtp_mbps": {
+            "min": 7.964340548739398,
+            "median": 9.95632876721286,
+            "max": 9.990190760097686
+          },
+          "media_identities_match": false,
+          "scenario": "group6",
+          "server_cores": 2,
+          "calls": 6,
+          "repeat": 1,
+          "variant": "before",
+          "people": 6,
+          "chat": {
+            "messages_attempted": 216,
+            "messages_successful": 216,
+            "expected_deliveries": 1296,
+            "received_deliveries": 1296,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 1296,
+              "p50_ms": 91.2315,
+              "p95_ms": 226.78575,
+              "max_ms": 344.526
+            },
+            "target_messages": 216,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 64.513164267,
+          "lifecycle": {
+            "requested": 36,
+            "admitted": 36,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 36,
+              "p50_ms": 45.019000000000005,
+              "p95_ms": 70.095,
+              "max_ms": 74.144
+            }
+          },
+          "media_http": {
+            "attempts": 432,
+            "successes": 432,
+            "failures": 0,
+            "p95_ms": 216.74965,
+            "latency_all_attempts": {
+              "count": 432,
+              "p50_ms": 92.4015,
+              "p95_ms": 216.74965,
+              "max_ms": 353.769
+            },
+            "latency_success_only": {
+              "count": 432,
+              "p50_ms": 92.4015,
+              "p95_ms": 216.74965,
+              "max_ms": 353.769
+            },
+            "status_counts": {
+              "200": 216,
+              "201": 216
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/{id}": {
+                "attempts": 108,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 108,
+                  "p50_ms": 129.09449999999998,
+                  "p95_ms": 223.47289999999992,
+                  "max_ms": 254.921
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 108,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 108,
+                  "p50_ms": 56.063,
+                  "p95_ms": 117.35535,
+                  "max_ms": 163.488
+                }
+              },
+              "/api/rooms/{id}/messages": {
+                "attempts": 216,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 216,
+                  "p50_ms": 94.9075,
+                  "p95_ms": 225.639,
+                  "max_ms": 353.769
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 36,
+            "successes": 36,
+            "failures": 0,
+            "p95_ms": 69.93825,
+            "latency_all_attempts": {
+              "count": 36,
+              "p50_ms": 44.872,
+              "p95_ms": 69.93825,
+              "max_ms": 73.917
+            },
+            "latency_success_only": {
+              "count": 36,
+              "p50_ms": 44.872,
+              "p95_ms": 69.93825,
+              "max_ms": 73.917
+            },
+            "status_counts": {
+              "201": 36
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 36,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 36,
+                  "p50_ms": 44.872,
+                  "p95_ms": 69.93825,
+                  "max_ms": 73.917
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1800,
+            "p50_ms": 0.088,
+            "p95_ms": 0.4933999999999996,
+            "max_ms": 120.815
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.2641514003283727,
+                "cpu_cores_peak": 2.0032110656364672,
+                "rss_mib_peak": 1042.26171875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.051476231636435686,
+                "cpu_cores_peak": 0.7327463521224311,
+                "rss_mib_peak": 534.88671875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.002398134301589095,
+                "cpu_cores_peak": 0.03765809484860418,
+                "rss_mib_peak": 13.91015625
+              },
+              "db": {
+                "cpu_cores_mean": 0.008923290424517564,
+                "cpu_cores_peak": 0.20307483742954271,
+                "rss_mib_peak": 674.43359375
+              }
+            },
+            "measurement_samples": 334,
+            "livekit_network": null,
+            "available_ram_mib_min": 26393.21484375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.06279765636254234,
+              "rss_sum_mib_peak": 1223.2265625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.21161688433428,
+                "cpu_cores_peak": 1.9146304654386068,
+                "rss_mib_peak": 955.10546875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.08671085758373298,
+                "cpu_cores_peak": 1.7016920118324497,
+                "rss_mib_peak": 525.9453125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.004047544519168866,
+                "cpu_cores_peak": 0.0750835476642591,
+                "rss_mib_peak": 17.390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.009963186508723363,
+                "cpu_cores_peak": 0.20798457922396657,
+                "rss_mib_peak": 180.125
+              }
+            },
+            "measurement_samples": 122,
+            "livekit_network": null,
+            "available_ram_mib_min": 26572.19921875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.10072158861162521,
+              "rss_sum_mib_peak": 723.328125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 468,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 18014963987\nuser_usec 13335935756\nsystem_usec 4679028230\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 111060\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 18378785726\nuser_usec 13596083946\nsystem_usec 4782701779\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 113661\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 12084764,
+            "NoPorts": 99,
+            "InErrors": 0,
+            "OutDatagrams": 12084904,
+            "RcvbufErrors": 0,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.2491416913233848,
+                "cpu_cores_peak": 2.0032110656364672,
+                "rss_mib_peak": 1042.26171875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.059598513338183945,
+                "cpu_cores_peak": 1.7016920118324497,
+                "rss_mib_peak": 534.88671875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.002696765309420088,
+                "cpu_cores_peak": 0.0750835476642591,
+                "rss_mib_peak": 17.390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.008822275083674289,
+                "cpu_cores_peak": 0.20798457922396657,
+                "rss_mib_peak": 675.6875
+              }
+            },
+            "measurement_samples": 485,
+            "livekit_network": null,
+            "available_ram_mib_min": 26393.21484375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.07111755373127833,
+              "rss_sum_mib_peak": 1224.47265625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 32,
+                "reference": 36
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 176,
+                "reference": 180
+              },
+              "audio_coverage": {
+                "observed": 176,
+                "reference": 180
+              },
+              "video_source": {
+                "observed": 0.9797824594096686,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.9721901175393612,
+                "reference": 0.98
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.000047256,
+          "ready": false,
+          "users": 48,
+          "healthy_users": 41,
+          "video_streams": 228,
+          "audio_streams": 228,
+          "encoded_complete_fps": {
+            "min": 28.738881343974576,
+            "median": 28.961103507856073,
+            "max": 29.333325632357578
+          },
+          "audio_packets_per_second": {
+            "min": 47.183320946138814,
+            "median": 47.59443194931958,
+            "max": 48.17776512950851
+          },
+          "sequence_gap_fraction_max": 0,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9577775263292512,
+          "source_audio_ratio_min": 0.943333085676954,
+          "upload_rtp_mbps": {
+            "min": 3.902322975510142,
+            "median": 9.753902105942235,
+            "max": 9.893307180454867
+          },
+          "total_client_upload_rtp_mbps": 456.7626259956964,
+          "receive_payload_mbps": 439.61293676472815,
+          "peer_connections_total": 240,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 240,
+          "expected_audio_streams": 240,
+          "expected_streams_per_kind": 240,
+          "video_publishers": 48,
+          "audio_publishers": 48,
+          "publisher_upload_rtp_mbps": {
+            "min": 3.902322975510142,
+            "median": 9.753902105942235,
+            "max": 9.893307180454867
+          },
+          "media_identities_match": false,
+          "scenario": "group6",
+          "server_cores": 2,
+          "calls": 8,
+          "repeat": 1,
+          "variant": "before",
+          "people": 6,
+          "chat": {
+            "messages_attempted": 288,
+            "messages_successful": 288,
+            "expected_deliveries": 1728,
+            "received_deliveries": 1728,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 1728,
+              "p50_ms": 150.7515,
+              "p95_ms": 261.5747499999998,
+              "max_ms": 856.16
+            },
+            "target_messages": 288,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 65.589902486,
+          "lifecycle": {
+            "requested": 48,
+            "admitted": 48,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 48,
+              "p50_ms": 40.76349999999999,
+              "p95_ms": 55.46444999999999,
+              "max_ms": 63.822
+            }
+          },
+          "media_http": {
+            "attempts": 576,
+            "successes": 576,
+            "failures": 0,
+            "p95_ms": 280.726,
+            "latency_all_attempts": {
+              "count": 576,
+              "p50_ms": 152.631,
+              "p95_ms": 280.726,
+              "max_ms": 864.715
+            },
+            "latency_success_only": {
+              "count": 576,
+              "p50_ms": 152.631,
+              "p95_ms": 280.726,
+              "max_ms": 864.715
+            },
+            "status_counts": {
+              "201": 288,
+              "200": 288
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/rooms/{id}/messages": {
+                "attempts": 288,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 288,
+                  "p50_ms": 163.4315,
+                  "p95_ms": 280.63314999999994,
+                  "max_ms": 864.715
+                }
+              },
+              "/api/calls/{id}": {
+                "attempts": 144,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 144,
+                  "p50_ms": 208.753,
+                  "p95_ms": 491.47559999999874,
+                  "max_ms": 787.799
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 144,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 144,
+                  "p50_ms": 70.1875,
+                  "p95_ms": 167.27955,
+                  "max_ms": 270.543
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 48,
+            "successes": 48,
+            "failures": 0,
+            "p95_ms": 55.265699999999995,
+            "latency_all_attempts": {
+              "count": 48,
+              "p50_ms": 40.569500000000005,
+              "p95_ms": 55.265699999999995,
+              "max_ms": 63.673
+            },
+            "latency_success_only": {
+              "count": 48,
+              "p50_ms": 40.569500000000005,
+              "p95_ms": 55.265699999999995,
+              "max_ms": 63.673
+            },
+            "status_counts": {
+              "201": 48
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 48,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 48,
+                  "p50_ms": 40.569500000000005,
+                  "p95_ms": 55.265699999999995,
+                  "max_ms": 63.673
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1799,
+            "p50_ms": 0.18,
+            "p95_ms": 1.656799999999993,
+            "max_ms": 139.672
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.6118601509343624,
+                "cpu_cores_peak": 1.974196112586371,
+                "rss_mib_peak": 1392.48046875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.07495986307459458,
+                "cpu_cores_peak": 1.290222656257236,
+                "rss_mib_peak": 537.57421875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0026771379669498063,
+                "cpu_cores_peak": 0.0371171104202673,
+                "rss_mib_peak": 13.87109375
+              },
+              "db": {
+                "cpu_cores_mean": 0.013999200618841693,
+                "cpu_cores_peak": 0.2331727692031156,
+                "rss_mib_peak": 853.2734375
+              }
+            },
+            "measurement_samples": 326,
+            "livekit_network": null,
+            "available_ram_mib_min": 25999.51171875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.09163620166038607,
+              "rss_sum_mib_peak": 1404.6953125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.4324015937201728,
+                "cpu_cores_peak": 1.9527614088377816,
+                "rss_mib_peak": 1235.02734375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.09647348771046704,
+                "cpu_cores_peak": 1.697685645061729,
+                "rss_mib_peak": 527.95703125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.004134578044734303,
+                "cpu_cores_peak": 0.10808817541623215,
+                "rss_mib_peak": 18.0390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.011331806492975495,
+                "cpu_cores_peak": 0.21061221657696652,
+                "rss_mib_peak": 179.92578125
+              }
+            },
+            "measurement_samples": 123,
+            "livekit_network": null,
+            "available_ram_mib_min": 26263.5546875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.11193987224817686,
+              "rss_sum_mib_peak": 725.69140625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 624,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 18916735134\nuser_usec 13981384490\nsystem_usec 4935350644\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 116042\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 19374898518\nuser_usec 14311059548\nsystem_usec 5063838970\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 118653\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 15301908,
+            "NoPorts": 129,
+            "InErrors": 0,
+            "OutDatagrams": 15302136,
+            "RcvbufErrors": 0,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.5689286528870374,
+                "cpu_cores_peak": 1.974196112586371,
+                "rss_mib_peak": 1392.48828125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.07735857764620213,
+                "cpu_cores_peak": 1.697685645061729,
+                "rss_mib_peak": 537.57421875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0030314125168898662,
+                "cpu_cores_peak": 0.10808817541623215,
+                "rss_mib_peak": 18.0390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.012471000860622866,
+                "cpu_cores_peak": 0.2331727692031156,
+                "rss_mib_peak": 853.2734375
+              }
+            },
+            "measurement_samples": 477,
+            "livekit_network": null,
+            "available_ram_mib_min": 25990.09765625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.09286099102371487,
+              "rss_sum_mib_peak": 1404.6953125,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 41,
+                "reference": 48
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 228,
+                "reference": 240
+              },
+              "audio_coverage": {
+                "observed": 228,
+                "reference": 240
+              },
+              "video_source": {
+                "observed": 0.9577775263292512,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.943333085676954,
+                "reference": 0.98
+              },
+              "received_audio": {
+                "observed": 47.183320946138814,
+                "reference": 47.5
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.000048962,
+          "ready": false,
+          "users": 60,
+          "healthy_users": 25,
+          "video_streams": 238,
+          "audio_streams": 238,
+          "encoded_complete_fps": {
+            "min": 28.69443663923885,
+            "median": 28.933325463147327,
+            "max": 29.11665874661197
+          },
+          "audio_packets_per_second": {
+            "min": 46.76109839157278,
+            "median": 47.402764883699035,
+            "max": 48.1722091188461
+          },
+          "sequence_gap_fraction_max": 0,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.9564812213079618,
+          "source_audio_ratio_min": 0.9352219678314556,
+          "upload_rtp_mbps": {
+            "min": 1.941144538653784,
+            "median": 9.72934424239915,
+            "max": 9.799960667635144
+          },
+          "total_client_upload_rtp_mbps": 523.7138344773514,
+          "receive_payload_mbps": 457.63119485256357,
+          "peer_connections_total": 300,
+          "write_errors": 0,
+          "measurement_notes": [
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 300,
+          "expected_audio_streams": 300,
+          "expected_streams_per_kind": 300,
+          "video_publishers": 60,
+          "audio_publishers": 60,
+          "publisher_upload_rtp_mbps": {
+            "min": 1.941144538653784,
+            "median": 9.72934424239915,
+            "max": 9.799960667635144
+          },
+          "media_identities_match": false,
+          "scenario": "group6",
+          "server_cores": 2,
+          "calls": 10,
+          "repeat": 1,
+          "variant": "before",
+          "people": 6,
+          "chat": {
+            "messages_attempted": 360,
+            "messages_successful": 360,
+            "expected_deliveries": 2160,
+            "received_deliveries": 2160,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 2160,
+              "p50_ms": 167.97050000000002,
+              "p95_ms": 357.5671499999992,
+              "max_ms": 649.421
+            },
+            "target_messages": 360,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 67.615594482,
+          "lifecycle": {
+            "requested": 60,
+            "admitted": 60,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 60,
+              "p50_ms": 49.402,
+              "p95_ms": 70.21215,
+              "max_ms": 89.147
+            }
+          },
+          "media_http": {
+            "attempts": 720,
+            "successes": 720,
+            "failures": 0,
+            "p95_ms": 361.75525,
+            "latency_all_attempts": {
+              "count": 720,
+              "p50_ms": 162.7315,
+              "p95_ms": 361.75525,
+              "max_ms": 675.059
+            },
+            "latency_success_only": {
+              "count": 720,
+              "p50_ms": 162.7315,
+              "p95_ms": 361.75525,
+              "max_ms": 675.059
+            },
+            "status_counts": {
+              "200": 360,
+              "201": 360
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/{id}": {
+                "attempts": 180,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 180,
+                  "p50_ms": 229.0595,
+                  "p95_ms": 500.1278,
+                  "max_ms": 650.424
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 180,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 180,
+                  "p50_ms": 95.5015,
+                  "p95_ms": 192.88519999999997,
+                  "max_ms": 500.142
+                }
+              },
+              "/api/rooms/{id}/messages": {
+                "attempts": 360,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 360,
+                  "p50_ms": 186.7455,
+                  "p95_ms": 364.7754000000002,
+                  "max_ms": 675.059
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 60,
+            "successes": 60,
+            "failures": 0,
+            "p95_ms": 70.05129999999998,
+            "latency_all_attempts": {
+              "count": 60,
+              "p50_ms": 49.268,
+              "p95_ms": 70.05129999999998,
+              "max_ms": 88.874
+            },
+            "latency_success_only": {
+              "count": 60,
+              "p50_ms": 49.268,
+              "p95_ms": 70.05129999999998,
+              "max_ms": 88.874
+            },
+            "status_counts": {
+              "201": 60
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 60,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 60,
+                  "p50_ms": 49.268,
+                  "p95_ms": 70.05129999999998,
+                  "max_ms": 88.874
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1799,
+            "p50_ms": 0.058,
+            "p95_ms": 1.3221,
+            "max_ms": 191.288
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.6491599622203388,
+                "cpu_cores_peak": 2.1098235642615983,
+                "rss_mib_peak": 1570.8984375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.08746094239390609,
+                "cpu_cores_peak": 1.2442549225132442,
+                "rss_mib_peak": 541.0078125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0026756693657791542,
+                "cpu_cores_peak": 0.03641449962993433,
+                "rss_mib_peak": 14.25390625
+              },
+              "db": {
+                "cpu_cores_mean": 0.016444217977184362,
+                "cpu_cores_peak": 0.21748742378528713,
+                "rss_mib_peak": 1117.63671875
+              }
+            },
+            "measurement_samples": 324,
+            "livekit_network": null,
+            "available_ram_mib_min": 25796.59765625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.10658082973686961,
+              "rss_sum_mib_peak": 1672.7265625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.4368020182846597,
+                "cpu_cores_peak": 1.953348681412543,
+                "rss_mib_peak": 1393.78515625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.11876970244024894,
+                "cpu_cores_peak": 1.697687122986368,
+                "rss_mib_peak": 531.046875
+              },
+              "redis": {
+                "cpu_cores_mean": 0.004151749898036168,
+                "cpu_cores_peak": 0.07224200523346268,
+                "rss_mib_peak": 18.2734375
+              },
+              "db": {
+                "cpu_cores_mean": 0.01601389246385379,
+                "cpu_cores_peak": 0.28625997128052816,
+                "rss_mib_peak": 178.07421875
+              }
+            },
+            "measurement_samples": 127,
+            "livekit_network": null,
+            "available_ram_mib_min": 26098.234375,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.13893534480213893,
+              "rss_sum_mib_peak": 727.32421875,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 780,
+          "http_failures": 0,
+          "unexpected_connection_events": [],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 19991595067\nuser_usec 14750924639\nsystem_usec 5240670428\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 121051\nnr_throttled 218\nthrottled_usec 93610\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 20466089876\nuser_usec 15095878077\nsystem_usec 5370211798\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 123685\nnr_throttled 219\nthrottled_usec 93931\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 15964528,
+            "NoPorts": 136,
+            "InErrors": 1,
+            "OutDatagrams": 15965036,
+            "RcvbufErrors": 1,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.594206094146053,
+                "cpu_cores_peak": 2.1098235642615983,
+                "rss_mib_peak": 1570.90234375
+              },
+              "backend": {
+                "cpu_cores_mean": 0.09284384873337106,
+                "cpu_cores_peak": 1.697687122986368,
+                "rss_mib_peak": 541.0078125
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0030428135594713994,
+                "cpu_cores_peak": 0.07224200523346268,
+                "rss_mib_peak": 18.2734375
+              },
+              "db": {
+                "cpu_cores_mean": 0.015784595339757877,
+                "cpu_cores_peak": 0.28625997128052816,
+                "rss_mib_peak": 1123.0
+              }
+            },
+            "measurement_samples": 479,
+            "livekit_network": null,
+            "available_ram_mib_min": 25796.59765625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.11167125763260036,
+              "rss_sum_mib_peak": 1678.09375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 25,
+                "reference": 60
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 238,
+                "reference": 300
+              },
+              "audio_coverage": {
+                "observed": 238,
+                "reference": 300
+              },
+              "video_source": {
+                "observed": 0.9564812213079618,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.9352219678314556,
+                "reference": 0.98
+              },
+              "received_audio": {
+                "observed": 46.76109839157278,
+                "reference": 47.5
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": false,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        },
+        {
+          "execution": "complete",
+          "seconds": 180.020316749,
+          "ready": false,
+          "users": 72,
+          "healthy_users": 64,
+          "video_streams": 336,
+          "audio_streams": 336,
+          "encoded_complete_fps": {
+            "min": 2.221971426468018,
+            "median": 3.010771282864165,
+            "max": 4.238410495987745
+          },
+          "audio_packets_per_second": {
+            "min": 1.6553687127186736,
+            "median": 2.896895247257679,
+            "max": 5.304956780692394
+          },
+          "sequence_gap_fraction_max": 0.6201923076923077,
+          "received_width_min": 1280,
+          "received_height_min": 720,
+          "source_video_ratio_min": 0.11035791418124491,
+          "source_audio_ratio_min": 0.07965767563887845,
+          "upload_rtp_mbps": {
+            "min": 0.6564169318997514,
+            "median": 1.5115328364819776,
+            "max": 2.4293129125517403
+          },
+          "total_client_upload_rtp_mbps": 111.41525300149999,
+          "receive_payload_mbps": 70.42586835171996,
+          "peer_connections_total": 350,
+          "write_errors": 0,
+          "measurement_notes": [
+            "mesh connection state disconnected",
+            "mesh connection state disconnected",
+            "mesh connection state disconnected",
+            "mesh connection state disconnected",
+            "Not all expected media ready before warmup",
+            "Missing, unexpected or duplicate receiver/sender/media identities",
+            "video source pacing below requested comparison floor",
+            "audio source pacing below requested comparison floor"
+          ],
+          "expected_video_streams": 360,
+          "expected_audio_streams": 360,
+          "expected_streams_per_kind": 360,
+          "video_publishers": 72,
+          "audio_publishers": 72,
+          "publisher_upload_rtp_mbps": {
+            "min": 0.6564169318997514,
+            "median": 1.5115328364819776,
+            "max": 2.4293129125517403
+          },
+          "media_identities_match": false,
+          "scenario": "group6",
+          "server_cores": 2,
+          "calls": 12,
+          "repeat": 1,
+          "variant": "before",
+          "people": 6,
+          "chat": {
+            "messages_attempted": 432,
+            "messages_successful": 386,
+            "expected_deliveries": 2316,
+            "received_deliveries": 2316,
+            "cross_room_deliveries": 0,
+            "delivery_latency": {
+              "count": 2316,
+              "p50_ms": 1784.67,
+              "p95_ms": 4257.63775,
+              "max_ms": 5683.223
+            },
+            "target_messages": 432,
+            "latency_definition": "request start to first message.created receipt on each subscribed user; local monotonic clock"
+          },
+          "media_ready_seconds": 70.745279627,
+          "lifecycle": {
+            "requested": 72,
+            "admitted": 72,
+            "leave_measured": false,
+            "left": null,
+            "leave_failures": null,
+            "admission_latency": {
+              "count": 72,
+              "p50_ms": 60.272,
+              "p95_ms": 86.25425,
+              "max_ms": 105.176
+            }
+          },
+          "media_http": {
+            "attempts": 864,
+            "successes": 818,
+            "failures": 46,
+            "p95_ms": 4449.616399999999,
+            "latency_all_attempts": {
+              "count": 864,
+              "p50_ms": 1885.2150000000001,
+              "p95_ms": 4449.616399999999,
+              "max_ms": 7957.563
+            },
+            "latency_success_only": {
+              "count": 818,
+              "p50_ms": 1888.2559999999999,
+              "p95_ms": 4566.9527499999995,
+              "max_ms": 7957.563
+            },
+            "status_counts": {
+              "200": 432,
+              "201": 386,
+              "0": 46
+            },
+            "error_kinds": {
+              "transport_error": 46
+            },
+            "endpoints": {
+              "/api/calls/{id}": {
+                "attempts": 216,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 216,
+                  "p50_ms": 2442.7929999999997,
+                  "p95_ms": 5585.7765,
+                  "max_ms": 7957.563
+                }
+              },
+              "/api/rooms/{id}/messages": {
+                "attempts": 432,
+                "failures": 46,
+                "latency_all_attempts": {
+                  "count": 432,
+                  "p50_ms": 1857.8474999999999,
+                  "p95_ms": 4101.374,
+                  "max_ms": 5683.019
+                }
+              },
+              "/api/rooms/{id}/messages?limit=20": {
+                "attempts": 216,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 216,
+                  "p50_ms": 1842.584,
+                  "p95_ms": 2662.445,
+                  "max_ms": 4564.876
+                }
+              }
+            }
+          },
+          "admission_http": {
+            "attempts": 72,
+            "successes": 72,
+            "failures": 0,
+            "p95_ms": 86.10705,
+            "latency_all_attempts": {
+              "count": 72,
+              "p50_ms": 60.053,
+              "p95_ms": 86.10705,
+              "max_ms": 105.038
+            },
+            "latency_success_only": {
+              "count": 72,
+              "p50_ms": 60.053,
+              "p95_ms": 86.10705,
+              "max_ms": 105.038
+            },
+            "status_counts": {
+              "201": 72
+            },
+            "error_kinds": {},
+            "endpoints": {
+              "/api/calls/group": {
+                "attempts": 72,
+                "failures": 0,
+                "latency_all_attempts": {
+                  "count": 72,
+                  "p50_ms": 60.053,
+                  "p95_ms": 86.10705,
+                  "max_ms": 105.038
+                }
+              }
+            }
+          },
+          "leave_http": {
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "p95_ms": null,
+            "latency_all_attempts": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "latency_success_only": {
+              "count": 0,
+              "p50_ms": null,
+              "p95_ms": null,
+              "max_ms": null
+            },
+            "status_counts": {},
+            "error_kinds": {},
+            "endpoints": {}
+          },
+          "generator_scheduler_lag": {
+            "count": 1152,
+            "p50_ms": 0.7175,
+            "p95_ms": 1365.0143500000015,
+            "max_ms": 4402.891
+          },
+          "resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.9642786775516692,
+                "cpu_cores_peak": 2.1437371957104308,
+                "rss_mib_peak": 2452.23046875
+              },
+              "backend": {
+                "cpu_cores_mean": 0.10213669624282909,
+                "cpu_cores_peak": 0.6686200225933415,
+                "rss_mib_peak": 538.49609375
+              },
+              "redis": {
+                "cpu_cores_mean": 0.0028974949288745827,
+                "cpu_cores_peak": 0.03587015159471209,
+                "rss_mib_peak": 13.9609375
+              },
+              "db": {
+                "cpu_cores_mean": 0.019335206544605396,
+                "cpu_cores_peak": 0.19484087079541393,
+                "rss_mib_peak": 777.44921875
+              }
+            },
+            "measurement_samples": 321,
+            "livekit_network": null,
+            "available_ram_mib_min": 24898.1015625,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.12436939771630907,
+              "rss_sum_mib_peak": 1329.77734375,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "admission_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.6369776023576843,
+                "cpu_cores_peak": 1.99977391804875,
+                "rss_mib_peak": 2077.39453125
+              },
+              "backend": {
+                "cpu_cores_mean": 0.158614155259675,
+                "cpu_cores_peak": 1.6054423454554831,
+                "rss_mib_peak": 532.4765625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.005396005281886884,
+                "cpu_cores_peak": 0.08562467183671,
+                "rss_mib_peak": 18.72265625
+              },
+              "db": {
+                "cpu_cores_mean": 0.022010021544538603,
+                "cpu_cores_peak": 0.3189315150720873,
+                "rss_mib_peak": 181.90625
+              }
+            },
+            "measurement_samples": 130,
+            "livekit_network": null,
+            "available_ram_mib_min": 25348.921875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.18602018208610047,
+              "rss_sum_mib_peak": 733.03515625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "leave_resources": {
+            "processes": {},
+            "measurement_samples": 0,
+            "livekit_network": null,
+            "available_ram_mib_min": null,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {}
+          },
+          "http_requests": 936,
+          "http_failures": 46,
+          "unexpected_connection_events": [
+            "mesh connection state disconnected"
+          ],
+          "worker_exit_code": 0,
+          "cpu_partition": {
+            "server": [
+              0,
+              1
+            ],
+            "generator": [
+              2,
+              3
+            ],
+            "reserved_unused": []
+          },
+          "cpu_before": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 21233794697\nuser_usec 15642032611\nsystem_usec 5591762086\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 126171\nnr_throttled 269\nthrottled_usec 119663\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "cpu_after": {
+            "logical_cpus": 4,
+            "affinity": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpu.max": "400000 100000",
+            "cpu.stat": "usage_usec 22181447211\nuser_usec 16170477150\nsystem_usec 6010970060\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 130654\nnr_throttled 269\nthrottled_usec 119663\nnr_bursts 0\nburst_usec 0",
+            "cpuset.cpus.effective": "0-3",
+            "quota_cores": 4.0,
+            "effective_cpu_cores": 4.0
+          },
+          "udp_host_counter_delta": {
+            "InDatagrams": 10760464,
+            "NoPorts": 55775,
+            "InErrors": 104935473,
+            "OutDatagrams": 115761244,
+            "RcvbufErrors": 104935473,
+            "SndbufErrors": 0,
+            "InCsumErrors": 0,
+            "IgnoredMulti": 0,
+            "MemErrors": 0
+          },
+          "udp_counter_scope": "shared namespace, whole case including admission/drain/leave; not media loss",
+          "case_resources": {
+            "processes": {
+              "generator": {
+                "cpu_cores_mean": 1.911930988443004,
+                "cpu_cores_peak": 2.1437371957104308,
+                "rss_mib_peak": 2525.625
+              },
+              "backend": {
+                "cpu_cores_mean": 0.07702033450295992,
+                "cpu_cores_peak": 1.6054423454554831,
+                "rss_mib_peak": 538.50390625
+              },
+              "redis": {
+                "cpu_cores_mean": 0.002992381798607315,
+                "cpu_cores_peak": 0.08562467183671,
+                "rss_mib_peak": 18.72265625
+              },
+              "db": {
+                "cpu_cores_mean": 0.012862775492520998,
+                "cpu_cores_peak": 0.3189315150720873,
+                "rss_mib_peak": 789.47265625
+              }
+            },
+            "measurement_samples": 802,
+            "livekit_network": null,
+            "available_ram_mib_min": 24829.1171875,
+            "cpu_unit": "logical cores consumed; RSS may include shared pages",
+            "server_total": {
+              "cpu_cores_mean": 0.09287549179408824,
+              "rss_sum_mib_peak": 1341.9765625,
+              "pss_mib_peak": null,
+              "memory_note": "RSS summed at the same sample instant; shared pages may be counted more than once. PSS only when every process is readable."
+            }
+          },
+          "native_error": null,
+          "assessment": {
+            "within_reference_envelope": false,
+            "observations": {
+              "ready": {
+                "observed": false,
+                "reference": true
+              },
+              "participants": {
+                "observed": 64,
+                "reference": 72
+              },
+              "media_identities": {
+                "observed": false,
+                "reference": true
+              },
+              "video_coverage": {
+                "observed": 336,
+                "reference": 360
+              },
+              "audio_coverage": {
+                "observed": 336,
+                "reference": 360
+              },
+              "video_source": {
+                "observed": 0.11035791418124491,
+                "reference": 0.98
+              },
+              "audio_source": {
+                "observed": 0.07965767563887845,
+                "reference": 0.98
+              },
+              "received_fps": {
+                "observed": 2.221971426468018,
+                "reference": 28.5
+              },
+              "received_audio": {
+                "observed": 1.6553687127186736,
+                "reference": 47.5
+              },
+              "sequence_gap": {
+                "observed": 0.6201923076923077,
+                "reference": 0.01
+              },
+              "connection_events": {
+                "observed": [
+                  "mesh connection state disconnected"
+                ],
+                "reference": []
+              },
+              "http_failure_rate": {
+                "observed": 0.05324074074074074,
+                "reference": 0.01
+              },
+              "http_latency": {
+                "observed": 4449.616399999999,
+                "reference": 2000
+              },
+              "chat_rate": {
+                "observed": 0.8935185185185185,
+                "reference": 0.95
+              }
+            },
+            "generator_constrained": true,
+            "generator_headroom_low": true,
+            "boundary_interpretation": "generator_or_shared_host_limit",
+            "product_pass_fail": false
+          }
+        }
+      ],
+      "skipped": [],
+      "observed_envelopes": [
+        {
+          "scenario": "group6",
+          "server_cores": 2,
+          "highest_contiguous_observed_calls": 4,
+          "first_boundary_calls": 6,
+          "boundary_may_be_generator_limited": true,
+          "proven_maximum": false,
+          "levels": [
+            {
+              "calls": 4,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": true
+            },
+            {
+              "calls": 6,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 8,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 10,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            },
+            {
+              "calls": 12,
+              "repeats_observed": 1,
+              "planned_repeats": 1,
+              "all_repeats_within_reference": false
+            }
+          ],
+          "meaning": "highest tested consecutive level meeting configured reference conditions in every repeat; not a production maximum",
+          "observed_resources": {
+            "server_cpu_cores_median": 0.047619284124090513,
+            "server_rss_sum_mib_peak": 1086.75390625
+          },
+          "people_per_call": 6,
+          "people_at_observed_level": 24
+        }
+      ],
+      "resource_scaling": [],
+      "paired_architecture_comparisons": [
+        {
+          "scenario": "group6",
+          "calls": 4,
+          "people": 6,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": true,
+          "mesh_publisher_upload_mbps": 10.060099731727403,
+          "sfu_publisher_upload_mbps": 2.0246896871841353,
+          "publisher_upload_reduction_fraction": 0.7987405949069574,
+          "interpretation": "same workload and quality reference"
+        },
+        {
+          "scenario": "group6",
+          "calls": 6,
+          "people": 6,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 9.95632876721286,
+          "sfu_publisher_upload_mbps": 2.017155285985031,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "group6",
+          "calls": 8,
+          "people": 6,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 9.753902105942235,
+          "sfu_publisher_upload_mbps": 2.0099791301079515,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "group6",
+          "calls": 10,
+          "people": 6,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 9.72934424239915,
+          "sfu_publisher_upload_mbps": 1.9719475858372488,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        },
+        {
+          "scenario": "group6",
+          "calls": 12,
+          "people": 6,
+          "server_cores": 2,
+          "repeat": 1,
+          "comparable_media": false,
+          "mesh_publisher_upload_mbps": 1.5115328364819776,
+          "sfu_publisher_upload_mbps": 1.9327662050640864,
+          "publisher_upload_reduction_fraction": null,
+          "interpretation": "no bitrate benefit inferred from incomplete or degraded media"
+        }
+      ],
+      "synthetic_seed": {
+        "layout": {
+          "groups": 3,
+          "group_size": 32,
+          "rooms_per_group": 12,
+          "messages": 0,
+          "attachments": 0
+        },
+        "counts": {
+          "users": 96,
+          "rooms": 36,
+          "memberships": 1152,
+          "messages": 0,
+          "attachments": 0
+        },
+        "random_seed": 42
+      }
+    }
+  }
+}
