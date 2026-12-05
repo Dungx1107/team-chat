@@ -23,6 +23,10 @@ from app.api.routers import (
 )
 from app.infra.realtime.connection_manager import connection_manager
 from app.api.dependencies import room_cache
+from app.infra.realtime.connection_manager import connection_manager
+from app.infra.queue.message_queue import message_queue
+from app.services.message_consumer import run_message_consumer_worker
+from app.api.dependencies import room_cache
 
 logging.basicConfig(level=logging.INFO)
 
@@ -79,23 +83,37 @@ app.include_router(users_router, prefix="/api")
 app.include_router(calls_router, prefix="/api")
 app.include_router(ws_router)  # /ws không nằm dưới /api
 
-
 @app.on_event("startup")
 async def on_startup():
     """Gắn event loop chính và khởi tạo kết nối Redis."""
     connection_manager.bind_loop(asyncio.get_running_loop())
     if settings.ENABLE_REDIS_PUBSUB:
         await connection_manager.startup()
+
+    app.state.message_consumer_task = None
+    if settings.ENABLE_MESSAGE_QUEUE:
+        await message_queue.startup()
+        app.state.message_consumer_task = asyncio.create_task(run_message_consumer_worker())
+
     app.state.group_reconciler = None
     if settings.livekit_configured:
         from app.infra.media.reconciler import reconcile_groups
         app.state.group_reconciler = asyncio.create_task(reconcile_groups())
-    logging.info("Team Chat API đã sẵn sàng, realtime đang bật")
+    logging.info("Team Chat API đã sẵn sàng, realtime đang bật (queue=%s)", settings.ENABLE_MESSAGE_QUEUE)
     logging.info("CORS origins cho phép: %s", settings.cors_origin_list)
+
 
 @app.on_event("shutdown")
 async def on_shutdown():
-    """Đóng kết nối Redis khi tắt app."""
+    """Đóng kết nối Redis và dừng các worker ngầm khi tắt app."""
+    consumer_task = getattr(app.state, "message_consumer_task", None)
+    if consumer_task:
+        consumer_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await consumer_task
+    if settings.ENABLE_MESSAGE_QUEUE:
+        await message_queue.shutdown()
+
     task = getattr(app.state, "group_reconciler", None)
     if task:
         task.cancel()

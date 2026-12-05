@@ -1,10 +1,30 @@
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 from app.domain.models import Message, Attachment, Reaction
 
 class IMessageRepository(ABC):
     @abstractmethod
     def create(self, message: Message) -> Message:
+        pass
+
+    @abstractmethod
+    def create_batch(
+            self,
+            messages: List[Message],
+            client_job_ids: Optional[List[Optional[str]]] = None,
+    ) -> List[Message]:
+        """Ghi nhiều tin nhắn trong 1 câu INSERT (bỏ qua các client_job_id đã tồn tại)."""
+        pass
+
+    @abstractmethod
+    def load_batch_validation_context(
+            self,
+            room_ids: Set[int],
+            user_room_pairs: Set[Tuple[int, int]],
+            reply_ids: Set[int],
+            attachment_ids: Set[int],
+    ) -> Dict[str, Any]:
+        """Nạp 1 lần dữ liệu cần kiểm tra (phòng, thành viên, tin được reply, tệp đính kèm) cho cả lô."""
         pass
 
     @abstractmethod

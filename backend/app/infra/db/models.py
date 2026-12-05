@@ -149,6 +149,7 @@ class MessageModel(Base):
     pinned_at = Column(DateTime, nullable=True)
     pinned_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     deleted_at = Column(DateTime, nullable=True)
+    client_job_id = Column(String(64), unique=True, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
     __table_args__ = (

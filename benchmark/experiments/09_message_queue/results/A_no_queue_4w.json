@@ -1,0 +1,888 @@
+{
+  "variant": "A_no_queue_4w",
+  "note": "No Queue (Sync DB), 4 workers",
+  "finished_at": "2026-12-05T05:39:58+00:00",
+  "scenario": {
+    "phases": [
+      {
+        "name": "base",
+        "seconds": 20.0,
+        "rate": 0.5
+      },
+      {
+        "name": "burst",
+        "seconds": 30.0,
+        "rate": 3.0
+      },
+      {
+        "name": "recover",
+        "seconds": 20.0,
+        "rate": 0.5
+      }
+    ],
+    "group_size": 50,
+    "observers_per_group": 1,
+    "warmup_s": 10,
+    "drain_s": 180,
+    "post_timeout_s": 30,
+    "arrival_model": "poisson, open-loop, tốc độ đổi theo pha",
+    "chaos": "none",
+    "chaos_at_s": 25,
+    "event_name": "message.created",
+    "procs": 4
+  },
+  "environment": {
+    "host_os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "host_cpu_count": 12,
+    "host_mem_gb": 24.4,
+    "python": "3.14.4",
+    "backend_workers_declared": null,
+    "docker_ncpu": 12,
+    "docker_mem_gb": 24.4,
+    "containers": {
+      "teamchat_bench_backend": {
+        "image": "team-chat-bench-backend",
+        "cmd": [
+          "sh",
+          "-c",
+          "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4"
+        ],
+        "entrypoint": null,
+        "env_perf": [
+          "CACHE_BACKEND=redis",
+          "DB_POOL_SIZE=20",
+          "DB_MAX_OVERFLOW=30",
+          "MESSAGE_CONSUMER_CONCURRENCY=8",
+          "STORAGE_BACKEND=local",
+          "CACHE_TTL_SECONDS=60",
+          "CACHE_ENABLED=true"
+        ],
+        "cpu_limit": null,
+        "mem_limit_mb": null
+      },
+      "teamchat_bench_db": {
+        "image": "postgres:16-alpine",
+        "cmd": [
+          "postgres",
+          "-c",
+          "shared_preload_libraries=pg_stat_statements",
+          "-c",
+          "pg_stat_statements.track=all",
+          "-c",
+          "max_connections=300"
+        ],
+        "entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "env_perf": [],
+        "cpu_limit": null,
+        "mem_limit_mb": null
+      },
+      "teamchat_bench_redis": {
+        "image": "redis:7-alpine",
+        "cmd": [
+          "redis-server"
+        ],
+        "entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "env_perf": [],
+        "cpu_limit": null,
+        "mem_limit_mb": null
+      }
+    },
+    "git_commit": "0954d35+dirty",
+    "queue_enabled": false,
+    "backend_env": {
+      "DB_POOL_SIZE": "20",
+      "DB_MAX_OVERFLOW": "30",
+      "MESSAGE_CONSUMER_CONCURRENCY": "8",
+      "ENABLE_MESSAGE_QUEUE": "false",
+      "MAX_QUEUE_SIZE": "10000",
+      "ENABLE_REDIS_PUBSUB": "true",
+      "RATE_LIMIT_MSG_PER_MINUTE": "100000"
+    },
+    "workers_detected": 4,
+    "redis_appendonly": "no"
+  },
+  "results": [
+    {
+      "users": 100,
+      "plan": {
+        "users": 100,
+        "groups": 2,
+        "senders": 98,
+        "observers": 2,
+        "phases": [
+          {
+            "name": "base",
+            "seconds": 20.0,
+            "rate_per_sender": 0.5,
+            "planned_msgs_per_s": 49.0,
+            "avg_msgs_per_user_per_min": 29.4
+          },
+          {
+            "name": "burst",
+            "seconds": 30.0,
+            "rate_per_sender": 3.0,
+            "planned_msgs_per_s": 294.0,
+            "avg_msgs_per_user_per_min": 176.4
+          },
+          {
+            "name": "recover",
+            "seconds": 20.0,
+            "rate_per_sender": 0.5,
+            "planned_msgs_per_s": 49.0,
+            "avg_msgs_per_user_per_min": 29.4
+          }
+        ]
+      },
+      "phases": [
+        {
+          "name": "base",
+          "seconds": 20.0,
+          "rate_per_sender": 0.5,
+          "offered_per_s": 49.8,
+          "accepted_per_s": 49.8,
+          "error_pct": 0.0,
+          "status": {
+            "201": 995
+          },
+          "post_ms": {
+            "n": 995,
+            "mean": 20.1,
+            "p50": 21.6,
+            "p95": 34.5,
+            "p99": 40.8,
+            "max": 77.5
+          },
+          "e2e_ms": {
+            "n": 995,
+            "mean": 19.0,
+            "p50": 20.8,
+            "p95": 32.5,
+            "p99": 40.6,
+            "max": 75.9
+          },
+          "observed_pct": 100.0,
+          "persisted_per_s_est": 51.7
+        },
+        {
+          "name": "burst",
+          "seconds": 30.0,
+          "rate_per_sender": 3.0,
+          "offered_per_s": 294.8,
+          "accepted_per_s": 294.8,
+          "error_pct": 0.0,
+          "status": {
+            "201": 8845
+          },
+          "post_ms": {
+            "n": 8845,
+            "mean": 16.5,
+            "p50": 13.9,
+            "p95": 31.8,
+            "p99": 47.4,
+            "max": 103.5
+          },
+          "e2e_ms": {
+            "n": 8845,
+            "mean": 15.5,
+            "p50": 13.0,
+            "p95": 29.6,
+            "p99": 48.6,
+            "max": 101.4
+          },
+          "observed_pct": 100.0,
+          "persisted_per_s_est": 292.8
+        },
+        {
+          "name": "recover",
+          "seconds": 20.0,
+          "rate_per_sender": 0.5,
+          "offered_per_s": 50.0,
+          "accepted_per_s": 50.0,
+          "error_pct": 0.0,
+          "status": {
+            "201": 1000
+          },
+          "post_ms": {
+            "n": 1000,
+            "mean": 18.9,
+            "p50": 18.8,
+            "p95": 34.3,
+            "p99": 41.4,
+            "max": 53.9
+          },
+          "e2e_ms": {
+            "n": 1000,
+            "mean": 17.8,
+            "p50": 17.9,
+            "p95": 32.6,
+            "p99": 38.8,
+            "max": 47.8
+          },
+          "observed_pct": 100.0,
+          "persisted_per_s_est": 50.4
+        }
+      ],
+      "totals": {
+        "attempted": 10840,
+        "accepted": 10840,
+        "status": {
+          "201": 10840
+        }
+      },
+      "persistence": {
+        "db_rows": 11325,
+        "accepted": 10840,
+        "lost": 0,
+        "duplicates": 0,
+        "persisted_per_s_overall": 159.9,
+        "drained": true,
+        "drain_s": 0.8
+      },
+      "queue": {
+        "peak_queued": 0,
+        "peak_processing": 0,
+        "peak_delayed": 0,
+        "dead_end": 0,
+        "server_counters": {},
+        "mean_enqueue_to_persist_ms": null
+      },
+      "e2e_ms": {
+        "n": 10840,
+        "mean": 16.0,
+        "p50": 13.3,
+        "p95": 30.8,
+        "p99": 46.1,
+        "max": 101.4
+      },
+      "observer": {
+        "connected": 2,
+        "failed": 0,
+        "dropped": 0,
+        "expected": 10840,
+        "received": 10840,
+        "ratio": 1.0,
+        "duplicate_frames": 0,
+        "out_of_order": 47,
+        "frames_other": 46
+      },
+      "db": {
+        "max_connections": 28,
+        "avg_connections": 19.1
+      },
+      "generator": {
+        "loop_lag_p99_ms": 2.0,
+        "saturated": false,
+        "procs": 4
+      },
+      "resources": {
+        "load": {
+          "teamchat_bench_backend": {
+            "samples": 34,
+            "cpu_avg_pct": 139.1,
+            "cpu_max_pct": 263.1,
+            "mem_avg_mb": 465.9,
+            "mem_max_mb": 468.7,
+            "net_rx_mb": 129.88,
+            "net_tx_mb": 117.56
+          },
+          "teamchat_bench_db": {
+            "samples": 34,
+            "cpu_avg_pct": 45.0,
+            "cpu_max_pct": 79.0,
+            "mem_avg_mb": 156.9,
+            "mem_max_mb": 174.0,
+            "net_rx_mb": 70.0,
+            "net_tx_mb": 51.0
+          },
+          "teamchat_bench_redis": {
+            "samples": 34,
+            "cpu_avg_pct": 5.7,
+            "cpu_max_pct": 7.9,
+            "mem_avg_mb": 9.6,
+            "mem_max_mb": 10.6,
+            "net_rx_mb": 25.0,
+            "net_tx_mb": 70.0
+          },
+          "host": {
+            "samples": 34,
+            "cpu_avg_pct": 19.1,
+            "cpu_max_pct": 33.5,
+            "mem_avg_mb": 11130.7,
+            "mem_max_mb": 11178.1,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          }
+        },
+        "drain": {
+          "teamchat_bench_backend": {
+            "samples": 1,
+            "cpu_avg_pct": 42.9,
+            "cpu_max_pct": 42.9,
+            "mem_avg_mb": 467.4,
+            "mem_max_mb": 467.4,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "teamchat_bench_db": {
+            "samples": 1,
+            "cpu_avg_pct": 16.3,
+            "cpu_max_pct": 16.3,
+            "mem_avg_mb": 174.1,
+            "mem_max_mb": 174.1,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "teamchat_bench_redis": {
+            "samples": 1,
+            "cpu_avg_pct": 3.7,
+            "cpu_max_pct": 3.7,
+            "mem_avg_mb": 9.4,
+            "mem_max_mb": 9.4,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "host": {
+            "samples": 1,
+            "cpu_avg_pct": 9.2,
+            "cpu_max_pct": 9.2,
+            "mem_avg_mb": 11168.7,
+            "mem_max_mb": 11168.7,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          }
+        }
+      },
+      "chaos": {},
+      "diagnosis": [
+        "47 frame tới sai thứ tự (cùng người gửi, cùng phòng): consumer song song làm đảo thứ tự commit; chỉ tin chỉ số này khi tốc độ mỗi người thấp."
+      ]
+    },
+    {
+      "users": 300,
+      "plan": {
+        "users": 300,
+        "groups": 6,
+        "senders": 294,
+        "observers": 6,
+        "phases": [
+          {
+            "name": "base",
+            "seconds": 20.0,
+            "rate_per_sender": 0.5,
+            "planned_msgs_per_s": 147.0,
+            "avg_msgs_per_user_per_min": 29.4
+          },
+          {
+            "name": "burst",
+            "seconds": 30.0,
+            "rate_per_sender": 3.0,
+            "planned_msgs_per_s": 882.0,
+            "avg_msgs_per_user_per_min": 176.4
+          },
+          {
+            "name": "recover",
+            "seconds": 20.0,
+            "rate_per_sender": 0.5,
+            "planned_msgs_per_s": 147.0,
+            "avg_msgs_per_user_per_min": 29.4
+          }
+        ]
+      },
+      "phases": [
+        {
+          "name": "base",
+          "seconds": 20.0,
+          "rate_per_sender": 0.5,
+          "offered_per_s": 151.2,
+          "accepted_per_s": 151.2,
+          "error_pct": 0.0,
+          "status": {
+            "201": 3023
+          },
+          "post_ms": {
+            "n": 3023,
+            "mean": 11.5,
+            "p50": 10.0,
+            "p95": 21.0,
+            "p99": 31.8,
+            "max": 66.5
+          },
+          "e2e_ms": {
+            "n": 3023,
+            "mean": 10.8,
+            "p50": 9.4,
+            "p95": 19.9,
+            "p99": 30.7,
+            "max": 65.2
+          },
+          "observed_pct": 100.0,
+          "persisted_per_s_est": 152.9
+        },
+        {
+          "name": "burst",
+          "seconds": 30.0,
+          "rate_per_sender": 3.0,
+          "offered_per_s": 882.8,
+          "accepted_per_s": 668.6,
+          "error_pct": 24.26,
+          "status": {
+            "201": 20058,
+            "timeout": 4686,
+            "ServerDisconnectedError": 1739
+          },
+          "post_ms": {
+            "n": 20058,
+            "mean": 7829.7,
+            "p50": 2777.5,
+            "p95": 27567.6,
+            "p99": 30478.6,
+            "max": 30803.2
+          },
+          "e2e_ms": {
+            "n": 20039,
+            "mean": 7750.2,
+            "p50": 2642.6,
+            "p95": 27537.0,
+            "p99": 30465.1,
+            "max": 30809.3
+          },
+          "observed_pct": 99.9,
+          "persisted_per_s_est": 456.2
+        },
+        {
+          "name": "recover",
+          "seconds": 20.0,
+          "rate_per_sender": 0.5,
+          "offered_per_s": 141.5,
+          "accepted_per_s": 97.3,
+          "error_pct": 31.24,
+          "status": {
+            "201": 1946,
+            "ServerDisconnectedError": 884
+          },
+          "post_ms": {
+            "n": 1946,
+            "mean": 589.7,
+            "p50": 290.7,
+            "p95": 2415.4,
+            "p99": 2884.3,
+            "max": 2965.8
+          },
+          "e2e_ms": {
+            "n": 1946,
+            "mean": 564.1,
+            "p50": 271.9,
+            "p95": 2316.2,
+            "p99": 2785.0,
+            "max": 2911.6
+          },
+          "observed_pct": 100.0,
+          "persisted_per_s_est": 422.9
+        }
+      ],
+      "totals": {
+        "attempted": 32336,
+        "accepted": 25027,
+        "status": {
+          "201": 25027,
+          "timeout": 4686,
+          "ServerDisconnectedError": 2623
+        }
+      },
+      "persistence": {
+        "db_rows": 26689,
+        "accepted": 25027,
+        "lost": 0,
+        "duplicates": 0,
+        "persisted_per_s_overall": 365.1,
+        "drained": true,
+        "drain_s": 3.1
+      },
+      "queue": {
+        "peak_queued": 0,
+        "peak_processing": 0,
+        "peak_delayed": 0,
+        "dead_end": 0,
+        "server_counters": {},
+        "mean_enqueue_to_persist_ms": null
+      },
+      "e2e_ms": {
+        "n": 25008,
+        "mean": 6255.5,
+        "p50": 2253.3,
+        "p95": 26431.3,
+        "p99": 30445.7,
+        "max": 30809.3
+      },
+      "observer": {
+        "connected": 6,
+        "failed": 0,
+        "dropped": 0,
+        "expected": 25027,
+        "received": 25008,
+        "ratio": 0.9992,
+        "duplicate_frames": 0,
+        "out_of_order": 8210,
+        "frames_other": 138
+      },
+      "db": {
+        "max_connections": 66,
+        "avg_connections": 49.6
+      },
+      "generator": {
+        "loop_lag_p99_ms": 2.0,
+        "saturated": false,
+        "procs": 4
+      },
+      "resources": {
+        "load": {
+          "teamchat_bench_backend": {
+            "samples": 35,
+            "cpu_avg_pct": 354.7,
+            "cpu_max_pct": 459.8,
+            "mem_avg_mb": 540.8,
+            "mem_max_mb": 594.5,
+            "net_rx_mb": 326.0,
+            "net_tx_mb": 280.0
+          },
+          "teamchat_bench_db": {
+            "samples": 35,
+            "cpu_avg_pct": 103.0,
+            "cpu_max_pct": 143.2,
+            "mem_avg_mb": 242.1,
+            "mem_max_mb": 273.0,
+            "net_rx_mb": 170.0,
+            "net_tx_mb": 115.0
+          },
+          "teamchat_bench_redis": {
+            "samples": 35,
+            "cpu_avg_pct": 7.7,
+            "cpu_max_pct": 11.6,
+            "mem_avg_mb": 13.8,
+            "mem_max_mb": 16.8,
+            "net_rx_mb": 57.0,
+            "net_tx_mb": 160.0
+          },
+          "host": {
+            "samples": 35,
+            "cpu_avg_pct": 44.5,
+            "cpu_max_pct": 59.3,
+            "mem_avg_mb": 11724.6,
+            "mem_max_mb": 12194.3,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          }
+        },
+        "drain": {
+          "teamchat_bench_backend": {
+            "samples": 1,
+            "cpu_avg_pct": 15.8,
+            "cpu_max_pct": 15.8,
+            "mem_avg_mb": 585.3,
+            "mem_max_mb": 585.3,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "teamchat_bench_db": {
+            "samples": 1,
+            "cpu_avg_pct": 2.6,
+            "cpu_max_pct": 2.6,
+            "mem_avg_mb": 270.0,
+            "mem_max_mb": 270.0,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "teamchat_bench_redis": {
+            "samples": 1,
+            "cpu_avg_pct": 2.5,
+            "cpu_max_pct": 2.5,
+            "mem_avg_mb": 13.9,
+            "mem_max_mb": 13.9,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "host": {
+            "samples": 1,
+            "cpu_avg_pct": 12.1,
+            "cpu_max_pct": 12.1,
+            "mem_avg_mb": 12132.2,
+            "mem_max_mb": 12132.2,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          }
+        }
+      },
+      "chaos": {},
+      "diagnosis": [
+        "8210 frame tới sai thứ tự (cùng người gửi, cùng phòng): consumer song song làm đảo thứ tự commit; chỉ tin chỉ số này khi tốc độ mỗi người thấp."
+      ]
+    },
+    {
+      "users": 500,
+      "plan": {
+        "users": 500,
+        "groups": 10,
+        "senders": 490,
+        "observers": 10,
+        "phases": [
+          {
+            "name": "base",
+            "seconds": 20.0,
+            "rate_per_sender": 0.5,
+            "planned_msgs_per_s": 245.0,
+            "avg_msgs_per_user_per_min": 29.4
+          },
+          {
+            "name": "burst",
+            "seconds": 30.0,
+            "rate_per_sender": 3.0,
+            "planned_msgs_per_s": 1470.0,
+            "avg_msgs_per_user_per_min": 176.4
+          },
+          {
+            "name": "recover",
+            "seconds": 20.0,
+            "rate_per_sender": 0.5,
+            "planned_msgs_per_s": 245.0,
+            "avg_msgs_per_user_per_min": 29.4
+          }
+        ]
+      },
+      "phases": [
+        {
+          "name": "base",
+          "seconds": 20.0,
+          "rate_per_sender": 0.5,
+          "offered_per_s": 241.9,
+          "accepted_per_s": 241.9,
+          "error_pct": 0.0,
+          "status": {
+            "201": 4838
+          },
+          "post_ms": {
+            "n": 4838,
+            "mean": 14.6,
+            "p50": 12.5,
+            "p95": 27.8,
+            "p99": 42.5,
+            "max": 91.0
+          },
+          "e2e_ms": {
+            "n": 4838,
+            "mean": 13.6,
+            "p50": 11.7,
+            "p95": 25.8,
+            "p99": 40.5,
+            "max": 89.3
+          },
+          "observed_pct": 100.0,
+          "persisted_per_s_est": 244.1
+        },
+        {
+          "name": "burst",
+          "seconds": 30.0,
+          "rate_per_sender": 3.0,
+          "offered_per_s": 1427.0,
+          "accepted_per_s": 519.3,
+          "error_pct": 63.61,
+          "status": {
+            "201": 15580,
+            "timeout": 20846,
+            "ServerDisconnectedError": 2212,
+            "ClientConnectorError": 4173
+          },
+          "post_ms": {
+            "n": 15580,
+            "mean": 9415.6,
+            "p50": 3686.3,
+            "p95": 29063.0,
+            "p99": 30243.3,
+            "max": 30767.2
+          },
+          "e2e_ms": {
+            "n": 15373,
+            "mean": 9356.8,
+            "p50": 3459.8,
+            "p95": 29052.2,
+            "p99": 30231.2,
+            "max": 30738.1
+          },
+          "observed_pct": 98.7,
+          "persisted_per_s_est": 341.3
+        },
+        {
+          "name": "recover",
+          "seconds": 20.0,
+          "rate_per_sender": 0.5,
+          "offered_per_s": 243.2,
+          "accepted_per_s": 198.5,
+          "error_pct": 18.4,
+          "status": {
+            "201": 3970,
+            "ServerDisconnectedError": 891,
+            "ClientConnectorError": 4
+          },
+          "post_ms": {
+            "n": 3970,
+            "mean": 678.2,
+            "p50": 447.5,
+            "p95": 2249.5,
+            "p99": 2489.2,
+            "max": 2664.6
+          },
+          "e2e_ms": {
+            "n": 3966,
+            "mean": 640.9,
+            "p50": 420.1,
+            "p95": 2104.1,
+            "p99": 2398.8,
+            "max": 2631.1
+          },
+          "observed_pct": 99.9,
+          "persisted_per_s_est": 420.1
+        }
+      ],
+      "totals": {
+        "attempted": 52514,
+        "accepted": 24388,
+        "status": {
+          "201": 24388,
+          "timeout": 20846,
+          "ServerDisconnectedError": 3103,
+          "ClientConnectorError": 4177
+        }
+      },
+      "persistence": {
+        "db_rows": 27196,
+        "accepted": 24388,
+        "lost": 0,
+        "duplicates": 0,
+        "persisted_per_s_overall": 345.6,
+        "drained": true,
+        "drain_s": 8.7
+      },
+      "queue": {
+        "peak_queued": 0,
+        "peak_processing": 0,
+        "peak_delayed": 0,
+        "dead_end": 0,
+        "server_counters": {},
+        "mean_enqueue_to_persist_ms": null
+      },
+      "e2e_ms": {
+        "n": 24177,
+        "mean": 6057.4,
+        "p50": 1709.3,
+        "p95": 28338.9,
+        "p99": 29996.1,
+        "max": 30738.1
+      },
+      "observer": {
+        "connected": 10,
+        "failed": 0,
+        "dropped": 0,
+        "expected": 24388,
+        "received": 24177,
+        "ratio": 0.9913,
+        "duplicate_frames": 0,
+        "out_of_order": 6336,
+        "frames_other": 240
+      },
+      "db": {
+        "max_connections": 66,
+        "avg_connections": 66.0
+      },
+      "generator": {
+        "loop_lag_p99_ms": 34.9,
+        "saturated": false,
+        "procs": 4
+      },
+      "resources": {
+        "load": {
+          "teamchat_bench_backend": {
+            "samples": 34,
+            "cpu_avg_pct": 353.0,
+            "cpu_max_pct": 454.7,
+            "mem_avg_mb": 587.9,
+            "mem_max_mb": 596.0,
+            "net_rx_mb": 327.0,
+            "net_tx_mb": 249.0
+          },
+          "teamchat_bench_db": {
+            "samples": 34,
+            "cpu_avg_pct": 200.9,
+            "cpu_max_pct": 248.2,
+            "mem_avg_mb": 277.8,
+            "mem_max_mb": 280.7,
+            "net_rx_mb": 150.0,
+            "net_tx_mb": 100.0
+          },
+          "teamchat_bench_redis": {
+            "samples": 34,
+            "cpu_avg_pct": 7.7,
+            "cpu_max_pct": 10.5,
+            "mem_avg_mb": 14.8,
+            "mem_max_mb": 16.9,
+            "net_rx_mb": 49.0,
+            "net_tx_mb": 140.0
+          },
+          "host": {
+            "samples": 34,
+            "cpu_avg_pct": 61.6,
+            "cpu_max_pct": 91.4,
+            "mem_avg_mb": 12298.6,
+            "mem_max_mb": 13036.5,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          }
+        },
+        "drain": {
+          "teamchat_bench_backend": {
+            "samples": 5,
+            "cpu_avg_pct": 310.0,
+            "cpu_max_pct": 445.5,
+            "mem_avg_mb": 588.4,
+            "mem_max_mb": 592.2,
+            "net_rx_mb": 19.0,
+            "net_tx_mb": 15.0
+          },
+          "teamchat_bench_db": {
+            "samples": 5,
+            "cpu_avg_pct": 152.2,
+            "cpu_max_pct": 217.7,
+            "mem_avg_mb": 276.7,
+            "mem_max_mb": 277.3,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          },
+          "teamchat_bench_redis": {
+            "samples": 5,
+            "cpu_avg_pct": 8.5,
+            "cpu_max_pct": 10.6,
+            "mem_avg_mb": 13.9,
+            "mem_max_mb": 14.5,
+            "net_rx_mb": 3.0,
+            "net_tx_mb": 10.0
+          },
+          "host": {
+            "samples": 5,
+            "cpu_avg_pct": 44.4,
+            "cpu_max_pct": 62.2,
+            "mem_avg_mb": 12998.9,
+            "mem_max_mb": 13014.7,
+            "net_rx_mb": 0.0,
+            "net_tx_mb": 0.0
+          }
+        }
+      },
+      "chaos": {},
+      "diagnosis": [
+        "6336 frame tới sai thứ tự (cùng người gửi, cùng phòng): consumer song song làm đảo thứ tự commit; chỉ tin chỉ số này khi tốc độ mỗi người thấp."
+      ]
+    }
+  ]
+}
