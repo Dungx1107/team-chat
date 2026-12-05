@@ -1,6 +1,22 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+import asyncio
+import time
+from typing import List, Optional, Union
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from app.config import settings
+from app.domain.models import Message
+from app.infra.db.models import MessageModel
+from app.infra.db.session import SessionLocal
+from app.infra.queue.message_queue import message_queue
+from app.queries.room_queries import verify_room_and_membership_cached
+from app.repositories.message_repo import (
+    MessageRepository,
+    AttachmentRepository,
+    ReactionRepository,
+)
+from app.repositories.room_repo import RoomRepository
 from app.api.schemas import (
     MessageCreateRequest,
     MessageResponse,
@@ -8,10 +24,23 @@ from app.api.schemas import (
     ReactionRequest,
     MessageEditRequest,
 )
-from app.api.dependencies import get_message_service, get_current_user_id, file_storage
+from app.api.dependencies import (
+    get_message_service,
+    get_current_user_id,
+    file_storage,
+    room_cache,
+    event_publisher,
+)
 from app.services.message_service import MessageService
 
 router = APIRouter(tags=["Messages"])
+
+
+class MessageQueuedResponse(BaseModel):
+    status: str = "queued"
+    room_id: int
+    user_id: int
+    detail: str = "Tin nhắn đã được đưa vào hàng đợi xử lý."
 
 
 def _to_response(msg, svc: MessageService) -> MessageResponse:
@@ -48,25 +77,111 @@ def _to_response(msg, svc: MessageService) -> MessageResponse:
     )
 
 
+def _validate_queued_message_sync(
+    room_id: int, user_id: int, reply_to_id: Optional[int]
+) -> None:
+    """Kiểm tra phòng & thành viên qua Redis cache (0 kết nối DB khi trúng cache)."""
+    verify_room_and_membership_cached(
+        cache=room_cache,
+        ttl_seconds=settings.CACHE_TTL_SECONDS,
+        room_id=room_id,
+        user_id=user_id,
+        db_session_factory=SessionLocal,
+    )
+    if reply_to_id is not None:
+        db = SessionLocal()
+        try:
+            reply_room_id = (
+                db.query(MessageModel.room_id)
+                .filter(MessageModel.id == reply_to_id)
+                .scalar()
+            )
+            if reply_room_id is None or reply_room_id != room_id:
+                raise ValueError("Tin nhắn trả lời phải thuộc cùng phòng")
+        finally:
+            db.close()
+
+
+def _send_message_sync(
+    room_id: int, user_id: int, content: str, reply_to_id: Optional[int]
+) -> MessageResponse:
+    """Luồng ghi đồng bộ trực tiếp vào DB (khi tắt Message Queue)."""
+    db = SessionLocal()
+    try:
+        svc = MessageService(
+            message_repo=MessageRepository(db),
+            room_repo=RoomRepository(db),
+            attachment_repo=AttachmentRepository(db),
+            reaction_repo=ReactionRepository(db),
+            file_storage=file_storage,
+            event_publisher=event_publisher,
+        )
+        msg = svc.send_message(
+            room_id=room_id,
+            user_id=user_id,
+            content=content,
+            reply_to_id=reply_to_id,
+        )
+        return _to_response(msg, svc)
+    finally:
+        db.close()
+
+
 @router.post(
     "/rooms/{room_id}/messages",
-    response_model=MessageResponse,
+    response_model=Union[MessageResponse, MessageQueuedResponse],
     status_code=status.HTTP_201_CREATED,
 )
-def send_message(
+async def send_message(
     room_id: int,
     body: MessageCreateRequest,
+    response: Response,
     current_user_id: int = Depends(get_current_user_id),
-    msg_service: MessageService = Depends(get_message_service)
 ):
     try:
-        msg = msg_service.send_message(
-            room_id=room_id,
-            user_id=current_user_id,
-            content=body.content,
-            reply_to_id=body.reply_to_id,
+        # Chế độ 1: Bật Message Queue -> Validate qua Redis cache, đẩy Queue, trả 202 ngay
+        if settings.ENABLE_MESSAGE_QUEUE:
+            # Kiểm tra quy tắc nội dung (rỗng, quá dài...) ngay trên RAM trước khi chạm Redis/DB
+            Message(
+                room_id=room_id,
+                user_id=current_user_id,
+                content=body.content,
+                reply_to_id=body.reply_to_id,
+            )
+            await asyncio.to_thread(
+                _validate_queued_message_sync,
+                room_id,
+                current_user_id,
+                body.reply_to_id,
+            )
+
+            enqueued = await message_queue.enqueue(
+                {
+                    "room_id": room_id,
+                    "user_id": current_user_id,
+                    "content": body.content,
+                    "reply_to_id": body.reply_to_id,
+                    "enqueued_at": time.time(),
+                }
+            )
+            if not enqueued:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Hệ thống đang quá tải, vui lòng thử lại sau vài giây.",
+                )
+
+            response.status_code = status.HTTP_202_ACCEPTED
+            return MessageQueuedResponse(room_id=room_id, user_id=current_user_id)
+
+        # Chế độ 2: Tắt Message Queue -> Giữ nguyên luồng ghi trực tiếp DB và trả 201 Created
+        return await asyncio.to_thread(
+            _send_message_sync,
+            room_id,
+            current_user_id,
+            body.content,
+            body.reply_to_id,
         )
-        return _to_response(msg, msg_service)
+
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except PermissionError as e:
@@ -83,7 +198,7 @@ def upload_file_message(
     file: UploadFile = File(...),
     caption: str = Form(""),
     current_user_id: int = Depends(get_current_user_id),
-    msg_service: MessageService = Depends(get_message_service)
+    msg_service: MessageService = Depends(get_message_service),
 ):
     """Gửi tin nhắn kèm ảnh, video hoặc tài liệu."""
     try:
@@ -108,7 +223,7 @@ def get_messages(
     limit: int = 50,
     offset: int = 0,
     current_user_id: int = Depends(get_current_user_id),
-    msg_service: MessageService = Depends(get_message_service)
+    msg_service: MessageService = Depends(get_message_service),
 ):
     try:
         messages = msg_service.get_room_messages(
@@ -143,7 +258,7 @@ def get_pinned_messages(
 def delete_message(
     message_id: int,
     current_user_id: int = Depends(get_current_user_id),
-    msg_service: MessageService = Depends(get_message_service)
+    msg_service: MessageService = Depends(get_message_service),
 ):
     """Xóa mềm: tự xóa tin của mình, hoặc ADMIN/OWNER xóa tin người khác."""
     try:
@@ -202,7 +317,7 @@ def toggle_reaction(
     message_id: int,
     body: ReactionRequest,
     current_user_id: int = Depends(get_current_user_id),
-    msg_service: MessageService = Depends(get_message_service)
+    msg_service: MessageService = Depends(get_message_service),
 ):
     """Thả biểu cảm; gọi lại lần nữa với cùng emoji sẽ gỡ biểu cảm đó."""
     try:
@@ -217,7 +332,7 @@ def toggle_reaction(
 def download_attachment(
     attachment_id: int,
     current_user_id: int = Depends(get_current_user_id),
-    msg_service: MessageService = Depends(get_message_service)
+    msg_service: MessageService = Depends(get_message_service),
 ):
     try:
         attachment = msg_service.get_attachment(attachment_id, current_user_id)

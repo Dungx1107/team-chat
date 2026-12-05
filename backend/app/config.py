@@ -5,6 +5,7 @@ from pydantic import Field
 
 from pydantic_settings import BaseSettings
 
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Team Chat API"
     # Supabase Storage Config
@@ -28,6 +29,14 @@ class Settings(BaseSettings):
     # Cấu hình Rate Limit (Chống spam)
     RATE_LIMIT_MSG_PER_MINUTE: int = 60  # Số tin nhắn tối đa / 1 phút
     RATE_LIMIT_UPLOAD_MB_PER_5M: float = 50.0  # Số MB tối đa upload / 5 phút
+
+    # Cấu hình Message Queue (Queue-Based Load Leveling cho gửi tin nhắn)
+    ENABLE_MESSAGE_QUEUE: bool = False
+    MESSAGE_QUEUE_NAME: str = "queue:messages"
+    MESSAGE_PROCESSING_QUEUE_NAME: str = "queue:messages:processing"
+    MAX_QUEUE_SIZE: int = 10000
+    MESSAGE_CONSUMER_CONCURRENCY: int = 8
+    MESSAGE_CONSUMER_BATCH_SIZE: int = Field(default=50, ge=1, le=500)
 
     # Cache-Aside cho đường đọc danh sách phòng (app/queries).
     # CACHE_BACKEND: "memory" (RAM của tiến trình, chỉ đúng khi chạy MỘT worker)
@@ -147,5 +156,6 @@ class Settings(BaseSettings):
         if self.CORS_ORIGINS.strip() == "*":
             return ["*"]
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
 
 settings = Settings()

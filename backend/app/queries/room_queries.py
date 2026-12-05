@@ -9,14 +9,20 @@ Danh sách phòng ghép từ hai phần có vòng đời khác nhau:
     user:{id}:rooms      [(room_id, vai trò)]      đổi khi người này vào/rời phòng, đổi vai trò
     room:{id}:summary    thông tin phòng + số thành viên + tin cuối
                          đổi khi có tin mới, đổi tên phòng, thêm/bớt thành viên
+    room_exists:{id}     bool                      kiểm tra nhanh phòng tồn tại cho luồng gửi tin
 
 Tách như vậy để một tin nhắn mới chỉ xóa đúng một key của phòng đó, thay vì xóa
 danh sách của cả 50 thành viên.
 """
 from abc import ABC, abstractmethod
-from typing import Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.domain.interfaces import ICache, IRoomRepository
+from app.infra.db.models import RoomMemberModel, RoomModel
+
+
+def room_exists_key(room_id: int) -> str:
+    return f"room_exists:{room_id}"
 
 
 def user_rooms_key(user_id: int) -> str:
@@ -45,6 +51,73 @@ def _compose(memberships: List[Tuple[int, str]], summaries: Dict[int, dict]) -> 
         for room_id, role in memberships
         if room_id in summaries
     ]
+
+
+def verify_room_and_membership_cached(
+    cache: Optional[ICache],
+    ttl_seconds: int,
+    room_id: int,
+    user_id: int,
+    db_session_factory: Callable[[], Any],
+) -> None:
+    """Kiểm tra phòng tồn tại và user là thành viên qua Redis trước, chỉ mở DB khi hụt cache."""
+    exists_k = room_exists_key(room_id)
+    summary_k = room_summary_key(room_id)
+    user_rooms_k = user_rooms_key(user_id)
+
+    room_exists: Optional[bool] = None
+    memberships: Optional[List[Any]] = None
+
+    if cache is not None:
+        cached = cache.get_many([exists_k, summary_k, user_rooms_k])
+        if exists_k in cached:
+            room_exists = bool(cached[exists_k])
+        elif summary_k in cached and cached[summary_k] is not None:
+            room_exists = True
+
+        if user_rooms_k in cached and cached[user_rooms_k] is not None:
+            memberships = cached[user_rooms_k]
+
+    if room_exists is False:
+        raise ValueError("Phòng chat không tồn tại")
+
+    if room_exists is None or memberships is None:
+        db = db_session_factory()
+        try:
+            if room_exists is None:
+                exists = (
+                    db.query(RoomModel.id)
+                    .filter(RoomModel.id == room_id)
+                    .first()
+                    is not None
+                )
+                if cache is not None:
+                    cache.set(exists_k, exists, ttl_seconds if exists else min(ttl_seconds, 10))
+                room_exists = exists
+
+            if not room_exists:
+                raise ValueError("Phòng chat không tồn tại")
+
+            if memberships is None:
+                rows = (
+                    db.query(RoomMemberModel.room_id, RoomMemberModel.role)
+                    .join(RoomModel, RoomModel.id == RoomMemberModel.room_id)
+                    .filter(RoomMemberModel.user_id == user_id)
+                    .order_by(RoomModel.created_at.desc(), RoomModel.id.desc())
+                    .all()
+                )
+                memberships = [(rid, role) for rid, role in rows]
+                if cache is not None:
+                    cache.set(user_rooms_k, memberships, ttl_seconds)
+        finally:
+            db.close()
+
+    if not room_exists:
+        raise ValueError("Phòng chat không tồn tại")
+
+    member_room_ids = {int(item[0]) for item in memberships}
+    if room_id not in member_room_ids:
+        raise PermissionError("Bạn không phải thành viên của phòng này")
 
 
 class RoomQueries(IRoomQueries):

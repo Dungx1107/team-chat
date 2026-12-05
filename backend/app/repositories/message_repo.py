@@ -1,5 +1,7 @@
-from datetime import datetime
-from typing import Dict, Iterable, List, Optional
+from datetime import datetime, timedelta
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from sqlalchemy import tuple_
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, joinedload
 from app.repositories.write_repository import SqlAlchemyWriteRepository
 from app.domain.interfaces import (
@@ -11,6 +13,7 @@ from app.domain.models import Message, Attachment, Reaction
 from app.infra.db.models import (
     MessageModel,
     AttachmentModel,
+    RoomModel,
     RoomMemberModel,
     ReactionModel,
     UserModel,
@@ -61,12 +64,19 @@ class MessageRepository(SqlAlchemyWriteRepository, IMessageRepository):
         )
 
     def _to_entities(self, models: List[MessageModel]) -> List[Message]:
-        """Đổi cả trang tin sang thực thể. Biệt danh lấy một lần cho mọi người gửi,
-        thay vì một truy vấn cho mỗi tin (N+1: trang 50 tin từng tốn 50 truy vấn)."""
-        nicknames: Dict[int, str] = {}
-        for room_id in {m.room_id for m in models}:
-            for user_id, nick in self._nicknames(room_id, (m.user_id for m in models if m.room_id == room_id)).items():
-                nicknames[(room_id, user_id)] = nick
+        """Đổi cả lô/trang tin sang thực thể, lấy biệt danh bằng đúng 1 truy vấn kể cả khi lẫn nhiều phòng."""
+        if not models:
+            return []
+        pairs = list({(m.room_id, m.user_id) for m in models})
+        rows = (
+            self.db.query(RoomMemberModel.room_id, RoomMemberModel.user_id, RoomMemberModel.nickname)
+            .filter(
+                tuple_(RoomMemberModel.room_id, RoomMemberModel.user_id).in_(pairs),
+                RoomMemberModel.nickname.isnot(None),
+            )
+            .all()
+        )
+        nicknames: Dict[Tuple[int, int], str] = {(rid, uid): nick for rid, uid, nick in rows}
         return [self._to_entity(m, nickname=nicknames.get((m.room_id, m.user_id))) for m in models]
 
     def _to_entity(self, model: MessageModel, sender: Optional[UserModel] = None, nickname=_UNSET) -> Message:
@@ -118,6 +128,118 @@ class MessageRepository(SqlAlchemyWriteRepository, IMessageRepository):
             self.db.refresh(model)
         # get_by_id vẫn nạp đủ sender/attachment/reactions cho response.
         return self.get_by_id(model.id)
+
+    def create_batch(
+            self,
+            messages: List[Message],
+            client_job_ids: Optional[List[Optional[str]]] = None,
+    ) -> List[Message]:
+        """Ghi nhiều tin nhắn trong 1 câu INSERT (bỏ qua client_job_id trùng) rồi nạp lại bằng _to_entities."""
+        if not messages:
+            return []
+        if client_job_ids is not None and len(client_job_ids) != len(messages):
+            raise ValueError("client_job_ids phải có cùng độ dài với messages")
+
+        base = datetime.utcnow()
+        rows = []
+        for i, m in enumerate(messages):
+            jid = client_job_ids[i] if client_job_ids is not None else None
+            rows.append(
+                {
+                    "room_id": m.room_id,
+                    "user_id": m.user_id,
+                    "content": m.content,
+                    "message_type": m.message_type,
+                    "attachment_id": m.attachment_id,
+                    "is_deleted": getattr(m, "is_deleted", False),
+                    "created_at": m.created_at or (base + timedelta(microseconds=i)),
+                    "reply_to_id": getattr(m, "reply_to_id", None),
+                    "forwarded_from_id": getattr(m, "forwarded_from_id", None),
+                    "pinned": getattr(m, "pinned", False),
+                    "pinned_at": getattr(m, "pinned_at", None),
+                    "pinned_by": getattr(m, "pinned_by", None),
+                    "deleted_at": getattr(m, "deleted_at", None),
+                    "client_job_id": jid,
+                }
+            )
+
+        stmt = (
+            pg_insert(MessageModel)
+            .values(rows)
+            .on_conflict_do_nothing(index_elements=["client_job_id"])
+            .returning(MessageModel.id, MessageModel.client_job_id)
+        )
+        inserted = self.db.execute(stmt).all()
+        self.db.commit()
+
+        if not inserted:
+            return []
+
+        inserted_ids = [row.id for row in inserted]
+        models = (
+            self.db.query(MessageModel)
+            .options(
+                joinedload(MessageModel.sender),
+                joinedload(MessageModel.attachment),
+                joinedload(MessageModel.reactions),
+            )
+            .filter(MessageModel.id.in_(inserted_ids))
+            .all()
+        )
+        by_id = {m.id: m for m in models}
+        ordered = [by_id[mid] for mid in inserted_ids if mid in by_id]
+        return self._to_entities(ordered)
+
+    def load_batch_validation_context(
+            self,
+            room_ids: Set[int],
+            user_room_pairs: Set[Tuple[int, int]],
+            reply_ids: Set[int],
+            attachment_ids: Set[int],
+    ) -> Dict[str, Any]:
+        """Nạp toàn bộ dữ liệu kiểm tra cho cả lô trong tối đa 4 câu SQL (tin thường chỉ 2 câu)."""
+        existing_rooms: Set[int] = set()
+        if room_ids:
+            existing_rooms = {
+                rid
+                for (rid,) in self.db.query(RoomModel.id)
+                .filter(RoomModel.id.in_(list(room_ids)))
+                .all()
+            }
+
+        memberships: Set[Tuple[int, int]] = set()
+        if user_room_pairs:
+            memberships = {
+                (rid, uid)
+                for rid, uid in self.db.query(RoomMemberModel.room_id, RoomMemberModel.user_id)
+                .filter(tuple_(RoomMemberModel.room_id, RoomMemberModel.user_id).in_(list(user_room_pairs)))
+                .all()
+            }
+
+        reply_messages: Dict[int, Dict[str, Any]] = {}
+        if reply_ids:
+            for mid, rid, is_deleted in (
+                    self.db.query(MessageModel.id, MessageModel.room_id, MessageModel.is_deleted)
+                            .filter(MessageModel.id.in_(list(reply_ids)))
+                            .all()
+            ):
+                reply_messages[mid] = {"room_id": rid, "is_deleted": is_deleted}
+
+        attachments: Dict[int, Optional[int]] = {}
+        if attachment_ids:
+            for aid, uploaded_by in (
+                    self.db.query(AttachmentModel.id, AttachmentModel.uploaded_by)
+                            .filter(AttachmentModel.id.in_(list(attachment_ids)))
+                            .all()
+            ):
+                attachments[aid] = uploaded_by
+
+        return {
+            "existing_rooms": existing_rooms,
+            "memberships": memberships,
+            "reply_messages": reply_messages,
+            "attachments": attachments,
+        }
 
     def get_by_id(self, message_id: int) -> Optional[Message]:
         model = (
