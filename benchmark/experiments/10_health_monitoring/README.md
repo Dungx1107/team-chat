@@ -14,6 +14,9 @@ Bảng đầy đủ: [SUMMARY.md](SUMMARY.md), sinh bằng `summarize.py`.
 | **Không có sự cố** | p95 1215 ms | p95 1194 ms: **không tốn thêm** về độ trễ, CPU hay RAM |
 | **Quá tải 1000 người** (không có sự cố) | | **0 lần báo nhầm "DB down"**: monitor không chặn nhầm request nào |
 
+Ở **800 người** (sát ngưỡng), DB treo: bản gốc 620 request chờ quá 5 s và sau sự cố chỉ ~14
+giao dịch DB/s; bản cải tiến 187 request, chạy lại ~102 giao dịch/s, phục hồi vẫn sau **15 s**.
+
 Đánh đổi chính: sau khi DB sống lại, bản cải tiến còn **từ chối thêm ~10 s** (phải thấy DB tốt
 2 lần liên tiếp mới mở lại). Với 200 người dùng, bản gốc phục hồi ngay còn bản cải tiến mất 10 s.
 
@@ -59,31 +62,42 @@ Kèm theo: DB `pool_timeout` 30 s → 10 s, thêm `connect_timeout` 5 s và `tcp
 | Mã | Sự cố | Cách tạo | Người dùng |
 |---|---|---|---|
 | H0 | Không | | 200, 500 |
-| H2 | DB treo (mạng đứt, không phải DB tắt) | `tc netem loss 100%` trên container DB, 60 s | 200, 500 |
+| H2 | DB treo (mạng đứt, không phải DB tắt) | `tc netem loss 100%` trên container DB, 60 s | 200, 500, 800 |
 | H5 | LiveKit chết khi có 2 cuộc gọi nhóm (4 người) đang diễn ra | `docker stop` LiveKit, 60 s | 500 |
 | H7 | Backend treo toàn bộ | `kill -STOP` mọi tiến trình uvicorn, không gỡ | 500 |
 | H7b | Một trong 4 worker treo | `kill -STOP` một worker | 500 |
 | H8 | Quá tải, không sự cố: kiểm tra báo động nhầm | | 1000 |
 
 Không đo sự cố khi đang quá tải: khi đó không tách được ảnh hưởng của sự cố với của quá tải.
+Mức 800 người (H2, đo thêm 05–06/12) là sát ngưỡng chịu tải: theo đo lặp ở thí nghiệm 05 (mục 4.7),
+ngưỡng đạt chuẩn p95 < 3 s nằm ở khoảng 700–900 người (800 người: đạt ở một phần các lần đo), bể
+kết nối đã đầy 200/200.
 
 ## 3. Kết quả
 
 ### 3.1 DB treo (H2)
 
-| | 200: trước | 200: sau | 500: trước | 500: sau |
-|---|---|---|---|---|
-| Phát hiện (log monitor) | | 9,9 s | | 10,4 s |
-| Lúc sự cố: p95 | 60 010 ms | 5 932 ms | 60 031 ms | 9 078 ms |
-| Lúc sự cố: request chờ quá 5 s | 168 | 47 | 392 | 137 |
-| Lúc sự cố: request được xử lý mỗi giây | 4,5 | 9,8 | 6,6 | 26,4 |
-| `/health` (không dùng DB): p50 / chậm nhất | 39 / 30 003 ms | 15 / 93 ms | **25 310** / 30 032 ms | **20** / 5 116 ms |
-| Sau sự cố: lỗi | 0,00% | 8,23% | 58,40% | 8,42% |
-| Phục hồi (lỗi < 2%) | 0 s | 10 s | **85 s** | **15 s** |
+| | 200: trước | 200: sau | 500: trước | 500: sau | 800: trước | 800: sau |
+|---|---|---|---|---|---|---|
+| Mốc (trước sự cố): p95 | | | 1 202 ms | 1 201 ms | 3 299 ms | 2 739 ms |
+| Phát hiện (log monitor) | | 9,9 s | | 10,4 s | | 8,3 s |
+| Lúc sự cố: p95 | 60 010 ms | 5 932 ms | 60 031 ms | 9 078 ms | 60 024 ms | 9 254 ms |
+| Lúc sự cố: request chờ quá 5 s | 168 | 47 | 392 | 137 | **620** | **187** |
+| Lúc sự cố: request được xử lý mỗi giây | 4,5 | 9,8 | 6,6 | 26,4 | 10,5 | 42,8 |
+| `/health` (không dùng DB): p50 / chậm nhất | 39 / 30 003 ms | 15 / 93 ms | **25 310** / 30 032 ms | **20** / 5 116 ms | **30 006** / 30 037 ms | **23** / 8 980 ms |
+| Sau sự cố: lỗi | 0,00% | 8,23% | 58,40% | 8,42% | 63,77% | 9,27% |
+| Sau sự cố: giao dịch DB/s (mốc) | | | 12,8 (81) | 70,1 (82) | 14,3 (138) | 102,0 (134) |
+| Phục hồi (lỗi < 2%) | 0 s | 10 s | **85 s** | **15 s** | **65 s** | **15 s** |
 
 - **Lỗi lan rộng ở bản gốc**: request chờ DB giữ chặt kết nối và luồng xử lý, nên cả `/health` vốn
   không dùng DB cũng chậm theo. Ở 500 người, DB sống lại rồi hệ thống vẫn phải xả hết hàng chờ:
   85 s, trong lúc đó DB chỉ xử lý ~13 giao dịch/s thay vì ~81 bình thường.
+- **Ở 800 người (sát ngưỡng)**: bản gốc có 620 request chờ quá 5 s (gấp 3,3 lần bản cải tiến; ở 500
+  người là 2,9 lần) và sau khi DB sống lại chỉ chạy ~14 giao dịch/s (10% mức bình thường), bản cải
+  tiến chạy lại ngay ~102/s (76%). Thời gian phục hồi của bản gốc (65 s, 65–70) không dài hơn mức
+  500 người (85 s, 65–90): hai khoảng chồng nhau nên không kết luận được phục hồi chậm hơn theo tải.
+  Bản cải tiến vẫn 15 s ở cả 500 và 800 người. Mốc trước sự cố ở 800 người đã chậm (p95 ~3 s ở cả
+  hai bản, CPU máy đo có lúc chạm 100%), nên số ở mức này kém chắc hơn 200 và 500.
 - Bản cải tiến vẫn có **~10 s đầu** request bị treo tới hết `pool_timeout` (10 s) trước khi monitor
   xác nhận DB down. Đó là lý do p95 lúc sự cố còn 6–9 s chứ không phải vài chục ms.
 - Lỗi "sau sự cố" 8% của bản cải tiến là khoảng **10–15 s vẫn trả 503** sau khi DB đã sống lại,

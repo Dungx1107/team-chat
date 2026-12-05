@@ -388,11 +388,15 @@ def run_one(repo: Path, label: str, case: str, users: int, rep: int, out_dir: Pa
     for f in Path(samples_dir).glob("samples_*.json"):
         samples += json.loads(f.read_text(encoding="utf-8"))
     shutil.rmtree(samples_dir, ignore_errors=True)
-    if len(samples) < users:  # Locust không chạy: không lưu kết quả hỏng, để run_all thử lại
+    # Locust không chạy, hoặc dừng giữa chừng (mẫu cuối cùng còn cách lúc kết thúc quá 30 s):
+    # không lưu kết quả hỏng, để run_all thử lại
+    last = max((s[0] for s in samples), default=t0)
+    if len(samples) < users or marks["t_end"] - last > 30:
         tc(["del", "dev", "eth0", "root"])
         sh(["docker", "start", LIVEKIT])
         stop_bots(bots)
-        raise RuntimeError(f"Locust chỉ ghi {len(samples)} request, xem {run_id}_locust.log")
+        raise RuntimeError(f"Locust chỉ ghi {len(samples)} request, mẫu cuối ở giây {last - t0:.0f}, "
+                           f"xem {run_id}_locust.log")
 
     # Nhật ký: dòng đổi trạng thái của monitor, số lần container khởi động lại
     since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t0 - 5)) + "Z"

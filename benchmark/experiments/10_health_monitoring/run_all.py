@@ -19,6 +19,7 @@ from run_fault import HERE, ROOT, run_one
 MATRIX = [
     ("H0", 200, 3), ("H0", 500, 3),     # chi phí lúc bình thường
     ("H2", 200, 3), ("H2", 500, 3),     # DB treo: lỗi lan rộng tăng theo tải
+    ("H2", 800, 3),                     # DB treo gần ngưỡng chịu tải (bể kết nối gần đầy)
     ("H5", 500, 3),                     # LiveKit chết, có 2 cuộc gọi nhóm đang diễn ra
     ("H7", 500, 3),                     # backend treo toàn bộ
     ("H8", 1000, 3),                    # quá tải, không sự cố: có báo động nhầm không
