@@ -8,7 +8,7 @@ class IRefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
-    def get_by_token_hash(self, token_hash: str) -> Optional[RefreshToken]:
+    def get_by_token_hash(self, token_hash: str, *, for_update: bool = False) -> Optional[RefreshToken]:
         pass
 
     @abstractmethod

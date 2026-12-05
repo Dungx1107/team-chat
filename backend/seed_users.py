@@ -6,6 +6,7 @@ nhờ vậy các luật nghiệp vụ (chủ phòng phải là OWNER trong bản
 """
 
 from app.infra.db.session import SessionLocal, engine, Base
+from app.infra.db.unit_of_work import SqlAlchemyUnitOfWork
 import app.infra.db.models  # noqa: F401
 from app.infra.db.models import UserModel
 
@@ -39,9 +40,15 @@ def seed():
 
     try:
         user_repo = UserRepository(db)
-        auth_service = AuthService(user_repo, RefreshTokenRepository(db))
-        room_service = RoomService(room_repo=RoomRepository(db), user_repo=user_repo)
+        auth_service = AuthService(
+            user_repo, RefreshTokenRepository(db), unit_of_work_factory=SqlAlchemyUnitOfWork,
+        )
+        room_service = RoomService(
+            room_repo=RoomRepository(db), user_repo=user_repo,
+            unit_of_work_factory=SqlAlchemyUnitOfWork,
+        )
         message_service = MessageService(
+            unit_of_work_factory=SqlAlchemyUnitOfWork,
             message_repo=MessageRepository(db),
             room_repo=RoomRepository(db),
         )
