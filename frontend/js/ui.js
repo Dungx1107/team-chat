@@ -240,3 +240,58 @@ function openImageViewer(url) {
     <img src="${escapeHtml(url)}" class="max-w-[92vw] max-h-[92vh] rounded-lg shadow-2xl" alt="" />
   </div>`;
 }
+
+// ---------- Trạng thái hệ thống (Health Endpoint Monitoring) ----------
+// Hỏi /health/ready định kỳ và hiện dải thông báo khi một phần hệ thống đang lỗi,
+// để người dùng biết chức năng nào tạm ngưng thay vì bấm mãi không thấy gì.
+
+const serviceStatus = {
+  url: USE_SAME_ORIGIN
+    ? `${window.location.origin}/health/ready`
+    : `http://${window.location.hostname}:8000/health/ready`,
+  intervalMs: 15000,
+  messages: {
+    database: "Mất kết nối tới máy chủ dữ liệu. Hệ thống đang tự thử lại, bạn chưa gửi hay tải được tin nhắn lúc này.",
+    livekit: "Cuộc gọi nhóm tạm thời không khả dụng. Nhắn tin và gọi 1-1 vẫn dùng bình thường.",
+    storage: "Gửi và tải tệp tạm thời không khả dụng. Tin nhắn chữ vẫn gửi bình thường.",
+  },
+
+  start() {
+    this.refresh();
+    setInterval(() => this.refresh(), this.intervalMs);
+  },
+
+  async refresh() {
+    let snapshot = null;
+    try {
+      const res = await fetch(this.url, { cache: "no-store" });
+      snapshot = await res.json();
+    } catch {
+      // Không gọi được cả backend: báo như mất kết nối dữ liệu
+      snapshot = { components: { database: { status: "down" } } };
+    }
+    const lines = Object.entries(snapshot.components || {})
+      .filter(([name, c]) => c.status === "down" && this.messages[name])
+      .map(([name]) => this.messages[name]);
+    this.render(lines);
+  },
+
+  render(lines) {
+    let el = document.getElementById("service-status-banner");
+    if (!lines.length) {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "service-status-banner";
+      el.setAttribute("role", "status");
+      el.className =
+        "fixed top-0 inset-x-0 z-50 bg-amber-500 text-slate-900 text-sm px-4 py-2 text-center shadow";
+      document.body.appendChild(el);
+    }
+    el.textContent = lines.join(" ");
+  },
+};
+
+document.addEventListener("DOMContentLoaded", () => serviceStatus.start());

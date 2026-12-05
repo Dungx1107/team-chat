@@ -9,6 +9,7 @@ from app.config import settings
 from app.domain.models import Message
 from app.infra.db.models import MessageModel
 from app.infra.db.session import SessionLocal
+from app.infra.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.infra.queue.message_queue import message_queue
 from app.queries.room_queries import verify_room_and_membership_cached
 from app.repositories.message_repo import (
@@ -30,8 +31,12 @@ from app.api.dependencies import (
     file_storage,
     room_cache,
     event_publisher,
+    require_available,
 )
 from app.services.message_service import MessageService
+
+# Graceful degradation: Storage hỏng thì chỉ tắt gửi/tải tệp
+STORAGE_GUARD = [require_available("storage", "Gửi và tải tệp tạm thời không khả dụng; tin nhắn chữ vẫn gửi bình thường")]
 
 router = APIRouter(tags=["Messages"])
 
@@ -115,6 +120,7 @@ def _send_message_sync(
             reaction_repo=ReactionRepository(db),
             file_storage=file_storage,
             event_publisher=event_publisher,
+            unit_of_work_factory=SqlAlchemyUnitOfWork,
         )
         msg = svc.send_message(
             room_id=room_id,
@@ -192,6 +198,7 @@ async def send_message(
     "/rooms/{room_id}/messages/upload",
     response_model=MessageResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=STORAGE_GUARD,
 )
 def upload_file_message(
     room_id: int,
@@ -328,7 +335,7 @@ def toggle_reaction(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
 
 
-@router.get("/attachments/{attachment_id}")
+@router.get("/attachments/{attachment_id}", dependencies=STORAGE_GUARD)
 def download_attachment(
     attachment_id: int,
     current_user_id: int = Depends(get_current_user_id),

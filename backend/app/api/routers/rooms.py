@@ -15,6 +15,7 @@ from app.api.schemas import (
     NicknameUpdateRequest,
 )
 from app.api.dependencies import (
+    require_available,
     get_room_service,
     get_current_user_id,
     get_call_service,
@@ -171,7 +172,8 @@ def delete_room(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
 
 
-@router.post("/{room_id}/avatar", response_model=RoomResponse)
+@router.post("/{room_id}/avatar", response_model=RoomResponse,
+             dependencies=[require_available("storage", "Đổi ảnh nhóm tạm thời không khả dụng")])
 def upload_room_avatar(
     room_id: int,
     file: UploadFile = File(...),

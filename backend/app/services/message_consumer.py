@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.config import settings
 from app.infra.db.session import SessionLocal
+from app.infra.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.infra.queue.message_queue import message_queue
 from app.repositories.message_repo import MessageRepository
 from app.repositories.room_repo import RoomRepository
@@ -38,6 +39,7 @@ def _persist_and_publish_batch_sync(
             message_repo=MessageRepository(db),
             room_repo=RoomRepository(db),
             event_publisher=event_publisher,
+            unit_of_work_factory=SqlAlchemyUnitOfWork,
         )
         created, rejected = service.send_messages_batch(items)
         return len(created), rejected

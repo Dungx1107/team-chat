@@ -10,7 +10,8 @@ from app.api.schemas.call import (
     IceConfigResponse,
     SfuSessionResponse,
 )
-from app.api.dependencies import (get_call_service, get_current_user_id, get_group_media_service, livekit_gateway)
+from app.api.dependencies import (get_call_service, get_current_user_id, get_group_media_service, livekit_gateway,
+                                  health_monitor, require_available)
 from app.services.group_media_service import GroupMediaService
 from app.config import settings
 from app.services.call_service import CallService
@@ -19,6 +20,8 @@ from app.domain.models import Call
 router = APIRouter(prefix="/calls", tags=["Calls"])
 
 RING_TIMEOUT_SECONDS = 30
+# Graceful degradation: LiveKit hỏng thì báo ngay, không chờ 8 giây timeout của LiveKit API
+GROUP_CALL_GUARD = [require_available("livekit", "Cuộc gọi nhóm tạm thời không khả dụng, vui lòng thử lại sau")]
 logger = logging.getLogger(__name__)
 
 
@@ -54,7 +57,7 @@ def get_call_config(current_user_id: int = Depends(get_current_user_id)):
         ice_servers=settings.ice_server_list,
         ring_timeout_seconds=RING_TIMEOUT_SECONDS,
         max_group_participants=settings.GROUP_CALL_MAX_PARTICIPANTS,
-        group_available=settings.livekit_configured,
+        group_available=settings.livekit_configured and health_monitor.is_available("livekit"),
     )
 
 
@@ -69,7 +72,8 @@ def start_call(
     return svc.to_payload(call)
 
 
-@router.post("/group", response_model=CallResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/group", response_model=CallResponse, status_code=status.HTTP_201_CREATED,
+             dependencies=GROUP_CALL_GUARD)
 def start_group_call(
     body: GroupCallStartRequest,
     current_user_id: int = Depends(get_current_user_id),
@@ -85,7 +89,7 @@ def start_group_call(
     return svc.to_payload(call)
 
 
-@router.post("/{call_id}/join", response_model=CallResponse)
+@router.post("/{call_id}/join", response_model=CallResponse, dependencies=GROUP_CALL_GUARD)
 def join_call(
     call_id: int,
     current_user_id: int = Depends(get_current_user_id),
@@ -110,7 +114,7 @@ async def leave_call(
     return svc.to_payload(call)
 
 
-@router.post("/{call_id}/sfu-session", response_model=SfuSessionResponse)
+@router.post("/{call_id}/sfu-session", response_model=SfuSessionResponse, dependencies=GROUP_CALL_GUARD)
 async def sfu_session(call_id: int, response: Response,
                       current_user_id: int = Depends(get_current_user_id),
                       media: GroupMediaService = Depends(get_group_media_service)):

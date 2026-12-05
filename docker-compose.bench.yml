@@ -97,11 +97,37 @@ services:
       - ./backend:/app
       - ./benchmark:/benchmark
       - bench_uploads:/app/uploads
+    # Liveness: tiến trình treo (không trả lời /health/live) thì Docker đánh dấu unhealthy.
+    # Docker Compose tự nó không khởi động lại container unhealthy (chỉ khi tiến trình
+    # thoát), nên cần service autoheal bên dưới: COMPOSE_PROFILES=...,autoheal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+    labels:
+      autoheal: "true"
 
   livekit:
     extends:
       file: docker-compose.yml
       service: livekit
+
+  # Khởi động lại container có nhãn autoheal=true khi healthcheck báo unhealthy.
+  # Cần quyền đọc Docker socket; Kubernetes thì tự làm việc này qua livenessProbe.
+  autoheal:
+    profiles: [autoheal]
+    image: willfarrell/autoheal:1.2.0
+    restart: unless-stopped
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 5
+      AUTOHEAL_START_PERIOD: 40
+      # Tiến trình treo không phản hồi lệnh tắt lịch sự, chờ lâu cũng vô ích
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: 3
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
   bench_pgdata:
