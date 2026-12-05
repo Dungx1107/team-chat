@@ -1,7 +1,7 @@
 from fastapi import Depends, Request, HTTPException, status
 from sqlalchemy.orm import Session
 from app.config import settings
-from app.infra.db.session import get_db
+from app.infra.db.session import get_db, engine, db_connect_args
 
 # Repositories
 from app.repositories.user_repo import UserRepository
@@ -34,6 +34,13 @@ from app.repositories.call_repo import CallRepository
 from app.infra.media.livekit_gateway import LiveKitGateway
 from app.services.group_media_service import GroupMediaService
 
+# Health Endpoint Monitoring
+from app.services.health_monitor import HealthMonitor
+from app.infra.db.health import DatabaseHealthCheck
+from app.infra.cache.health import RedisHealthCheck
+from app.infra.storage.health import LocalStorageHealthCheck, SupabaseStorageHealthCheck
+from app.infra.media.health import LiveKitHealthCheck
+
 livekit_gateway = LiveKitGateway(settings)
 
 
@@ -60,6 +67,46 @@ else:
 event_publisher = (
     RoomCacheInvalidator(connection_manager, room_cache) if room_cache else connection_manager
 )
+
+# Health Endpoint Monitoring: mỗi adapter hạ tầng có một phép thử nằm cạnh nó.
+# Monitor chỉ biết IHealthCheck; đổi Storage hay thêm thành phần chỉ sửa ở đây.
+health_checks = [
+    DatabaseHealthCheck(
+        settings.DATABASE_URL,
+        app_engine=engine,
+        pool_capacity=settings.DB_POOL_SIZE + settings.DB_MAX_OVERFLOW,
+        connect_args=db_connect_args(),
+    ),
+    RedisHealthCheck(settings.REDIS_URL),
+    LocalStorageHealthCheck(settings.UPLOAD_DIR)
+    if isinstance(file_storage, LocalFileStorage)
+    else SupabaseStorageHealthCheck(file_storage),
+]
+if settings.livekit_configured:
+    health_checks.append(LiveKitHealthCheck(settings.LIVEKIT_API_URL or settings.LIVEKIT_URL))
+
+health_monitor = HealthMonitor(
+    health_checks,
+    interval_seconds=settings.HEALTH_CHECK_INTERVAL_SECONDS,
+    timeout_seconds=settings.HEALTH_CHECK_TIMEOUT_SECONDS,
+    failure_threshold=settings.HEALTH_FAILURE_THRESHOLD,
+)
+
+
+def require_available(component: str, message: str):
+    """Graceful degradation: chặn ngay chức năng phụ thuộc thành phần đang hỏng.
+
+    Dùng trong `dependencies=[...]` của route. Không có guard này, request phải chờ
+    thành phần hỏng tới hết thời gian chờ (LiveKit 8 giây) rồi mới báo lỗi.
+    """
+    def guard():
+        if settings.HEALTH_GUARDS_ENABLED and not health_monitor.is_available(component):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=message,
+                headers={"Retry-After": str(int(settings.HEALTH_CHECK_INTERVAL_SECONDS))},
+            )
+    return Depends(guard)
 
 # Lấy User ID đã được Auth Middleware xác thực sẵn
 def get_current_user_id(request: Request) -> int:

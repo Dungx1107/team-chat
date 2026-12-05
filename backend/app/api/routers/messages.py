@@ -8,8 +8,11 @@ from app.api.schemas import (
     ReactionRequest,
     MessageEditRequest,
 )
-from app.api.dependencies import get_message_service, get_current_user_id, file_storage
+from app.api.dependencies import get_message_service, get_current_user_id, file_storage, require_available
 from app.services.message_service import MessageService
+
+# Graceful degradation: Storage hỏng thì chỉ tắt gửi/tải tệp
+STORAGE_GUARD = [require_available("storage", "Gửi và tải tệp tạm thời không khả dụng; tin nhắn chữ vẫn gửi bình thường")]
 
 router = APIRouter(tags=["Messages"])
 
@@ -77,6 +80,7 @@ def send_message(
     "/rooms/{room_id}/messages/upload",
     response_model=MessageResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=STORAGE_GUARD,
 )
 def upload_file_message(
     room_id: int,
@@ -213,7 +217,7 @@ def toggle_reaction(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
 
 
-@router.get("/attachments/{attachment_id}")
+@router.get("/attachments/{attachment_id}", dependencies=STORAGE_GUARD)
 def download_attachment(
     attachment_id: int,
     current_user_id: int = Depends(get_current_user_id),

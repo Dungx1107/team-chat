@@ -5,14 +5,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
-
 from app.config import settings
 from app.infra.db.session import engine, Base
+from app.infra.db.startup_migrations import apply_startup_migrations
 import app.infra.db.models  # noqa: F401  -- nạp bảng vào metadata
 
 from app.api.middlewares.auth_middleware import AuthenticationMiddleware
 from app.api.middlewares.rate_limit_middleware import RateLimitMiddleware
+from app.api.middlewares.fail_fast_middleware import FailFastMiddleware
 from app.api.routers import (
     auth_router,
     rooms_router,
@@ -20,23 +20,27 @@ from app.api.routers import (
     users_router,
     ws_router,
     calls_router,
+    health_router,
 )
 from app.infra.realtime.connection_manager import connection_manager
-from app.api.dependencies import room_cache
+from app.api.dependencies import health_monitor
+from app.services.health_monitor import BackgroundTaskHealthCheck
 
 logging.basicConfig(level=logging.INFO)
 
 Base.metadata.create_all(bind=engine)
 # Keep existing PostgreSQL installations compatible with OAuth-only accounts.
 # create_all() does not alter constraints on tables that already exist.
-with engine.begin() as connection:
-    connection.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL"))
-    connection.execute(text("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS theme_color VARCHAR(20)"))
-    connection.execute(text("ALTER TABLE room_members ADD COLUMN IF NOT EXISTS nickname VARCHAR(100)"))
-    connection.execute(text("ALTER TABLE room_members ALTER COLUMN nickname TYPE VARCHAR(100)"))
-    connection.execute(text("ALTER TABLE call_participants ADD COLUMN IF NOT EXISTS connection_deadline TIMESTAMP"))
-    connection.execute(text("ALTER TABLE call_participants ADD COLUMN IF NOT EXISTS session_id VARCHAR(100)"))
-    connection.execute(text("ALTER TABLE calls ADD COLUMN IF NOT EXISTS media_cleanup_pending BOOLEAN NOT NULL DEFAULT FALSE"))
+# Thêm lệnh mới vào cuối danh sách; mỗi lệnh chỉ chạy một lần (xem startup_migrations.py).
+apply_startup_migrations(engine, [
+    "ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL",
+    "ALTER TABLE rooms ADD COLUMN IF NOT EXISTS theme_color VARCHAR(20)",
+    "ALTER TABLE room_members ADD COLUMN IF NOT EXISTS nickname VARCHAR(100)",
+    "ALTER TABLE room_members ALTER COLUMN nickname TYPE VARCHAR(100)",
+    "ALTER TABLE call_participants ADD COLUMN IF NOT EXISTS connection_deadline TIMESTAMP",
+    "ALTER TABLE call_participants ADD COLUMN IF NOT EXISTS session_id VARCHAR(100)",
+    "ALTER TABLE calls ADD COLUMN IF NOT EXISTS media_cleanup_pending BOOLEAN NOT NULL DEFAULT FALSE",
+])
 
 # Thư mục lưu tệp tải lên, gắn với Docker volume
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
@@ -61,7 +65,17 @@ app.add_middleware(
 # 2. Xác thực tập trung
 app.add_middleware(AuthenticationMiddleware)
 
-# 3. CORS
+# 3. Fail-fast: DB đã xác nhận hỏng thì trả 503 ngay, không để request treo.
+#    Đặt ngoài xác thực/rate limit (không tốn thêm việc cho request chắc chắn lỗi),
+#    nhưng trong CORS để trình duyệt vẫn đọc được phản hồi 503.
+app.add_middleware(
+    FailFastMiddleware,
+    monitor=health_monitor,
+    enabled=settings.HEALTH_GUARDS_ENABLED,
+    retry_after_seconds=int(settings.HEALTH_CHECK_INTERVAL_SECONDS),
+)
+
+# 4. CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -71,7 +85,8 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
-# 3. Routers
+# 5. Routers
+app.include_router(health_router)
 app.include_router(auth_router, prefix="/api")
 app.include_router(rooms_router, prefix="/api")
 app.include_router(messages_router, prefix="/api")
@@ -89,25 +104,20 @@ async def on_startup():
     if settings.livekit_configured:
         from app.infra.media.reconciler import reconcile_groups
         app.state.group_reconciler = asyncio.create_task(reconcile_groups())
+        # Chỉ theo dõi task có còn chạy không, không đụng vào logic đối soát
+        health_monitor.register(BackgroundTaskHealthCheck(
+            "group_reconciler", lambda: app.state.group_reconciler))
+    await health_monitor.start()
     logging.info("Team Chat API đã sẵn sàng, realtime đang bật")
     logging.info("CORS origins cho phép: %s", settings.cors_origin_list)
 
 @app.on_event("shutdown")
 async def on_shutdown():
     """Đóng kết nối Redis khi tắt app."""
+    await health_monitor.stop()
     task = getattr(app.state, "group_reconciler", None)
     if task:
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
     await connection_manager.shutdown()
-
-@app.get("/health", tags=["Health"])
-def health_check():
-    return {
-        "status": "ok",
-        "service": "team-chat-api",
-        "version": "2.0.0",
-        "online_users": len(connection_manager.online_user_ids()),
-        "cache": room_cache.stats() if room_cache else None,
-    }

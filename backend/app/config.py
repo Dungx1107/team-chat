@@ -20,6 +20,23 @@ class Settings(BaseSettings):
     # qua session pooler, nên tổng (pool + overflow) x số worker phải nằm trong giới hạn đó.
     DB_POOL_SIZE: int = 20
     DB_MAX_OVERFLOW: int = 30
+    # Giới hạn thời gian chờ DB để request không treo lâu khi DB có sự cố:
+    #   POOL_TIMEOUT: chờ lấy kết nối từ pool (trước đây cố định 30 giây)
+    #   CONNECT_TIMEOUT: chờ mở kết nối mới
+    #   TCP_USER_TIMEOUT_MS: dữ liệu gửi đi không được xác nhận quá lâu thì coi như
+    #   đường mạng tới DB đã đứt (0 = tắt)
+    DB_POOL_TIMEOUT_SECONDS: int = 10
+    DB_CONNECT_TIMEOUT_SECONDS: int = 5
+    DB_TCP_USER_TIMEOUT_MS: int = 10000
+
+    # Health Endpoint Monitoring: thử các thành phần phụ thuộc mỗi INTERVAL giây,
+    # mỗi lần tối đa TIMEOUT giây; đổi trạng thái sau THRESHOLD lần liên tiếp.
+    HEALTH_CHECK_INTERVAL_SECONDS: float = 5.0
+    HEALTH_CHECK_TIMEOUT_SECONDS: float = 2.0
+    HEALTH_FAILURE_THRESHOLD: int = 2
+    # Bật fail-fast (DB hỏng thì trả 503 ngay) và graceful degradation (LiveKit/Storage
+    # hỏng thì chỉ tắt chức năng liên quan). Tắt để đo so sánh trước/sau.
+    HEALTH_GUARDS_ENABLED: bool = True
 
     # Cấu hình Redis cho Pub/Sub (WebSocket đa worker)
     REDIS_URL: str = "redis://localhost:6379/0"

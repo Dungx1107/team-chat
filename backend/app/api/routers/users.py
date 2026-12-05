@@ -7,7 +7,7 @@ from app.api.schemas import (
     PublicProfileResponse,
     ProfileUpdateRequest,
 )
-from app.api.dependencies import get_user_service, get_current_user_id, file_storage
+from app.api.dependencies import get_user_service, get_current_user_id, file_storage, require_available
 from app.services.user_service import UserService
 from app.infra.realtime.connection_manager import connection_manager
 
@@ -73,7 +73,8 @@ def update_my_profile(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.post("/me/avatar", response_model=ProfileResponse)
+@router.post("/me/avatar", response_model=ProfileResponse,
+             dependencies=[require_available("storage", "Đổi ảnh đại diện tạm thời không khả dụng")])
 def upload_avatar(
     file: UploadFile = File(...),
     current_user_id: int = Depends(get_current_user_id),
