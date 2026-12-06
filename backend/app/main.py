@@ -12,6 +12,7 @@ import app.infra.db.models  # noqa: F401  -- nạp bảng vào metadata
 
 from app.api.middlewares.auth_middleware import AuthenticationMiddleware
 from app.api.middlewares.rate_limit_middleware import RateLimitMiddleware
+from app.api.middlewares.file_bulkhead_middleware import FileBulkheadMiddleware
 from app.api.middlewares.fail_fast_middleware import FailFastMiddleware
 from app.api.routers import (
     auth_router,
@@ -69,6 +70,15 @@ app.add_middleware(
     redis_url=settings.REDIS_URL,
     max_msg_per_minute=settings.RATE_LIMIT_MSG_PER_MINUTE,
     max_upload_mb=settings.RATE_LIMIT_UPLOAD_MB_PER_5M
+)
+
+# Đăng ký sau Rate Limit để chạy TRƯỚC nó, trước khi body được buffer/parse.
+# Authentication, FailFast và CORS bên ngoài vẫn chạy trước admission.
+app.add_middleware(
+    FileBulkheadMiddleware,
+    enabled=settings.FILE_BULKHEAD_ENABLED,
+    max_concurrent=settings.FILE_BULKHEAD_MAX_CONCURRENT,
+    retry_after_seconds=settings.FILE_BULKHEAD_RETRY_AFTER_SECONDS,
 )
 
 # 2. Xác thực tập trung

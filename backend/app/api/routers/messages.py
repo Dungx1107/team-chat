@@ -3,6 +3,8 @@ import time
 from typing import List, Optional, Union
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
+from anyio import CancelScope
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.config import settings
@@ -46,6 +48,27 @@ class MessageQueuedResponse(BaseModel):
     room_id: int
     user_id: int
     detail: str = "Tin nhắn đã được đưa vào hàng đợi xử lý."
+
+
+class AttachmentStreamingResponse(StreamingResponse):
+    """Sở hữu stream đến hết response, kể cả client ngắt giữa chừng."""
+
+    def __init__(self, stream, **kwargs):
+        self._stream = stream
+        try:
+            super().__init__(stream, **kwargs)
+        except Exception:
+            stream.close()
+            raise
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # Disconnect có thể hủy streaming task; cleanup vẫn phải hoàn tất
+            # trước khi middleware trả slot download.
+            with CancelScope(shield=True):
+                await run_in_threadpool(self._stream.close)
 
 
 def _to_response(msg, svc: MessageService) -> MessageResponse:
@@ -352,7 +375,7 @@ def download_attachment(
     stream = file_storage.open_stream(attachment.stored_name)
     # Ảnh/video hiển thị ngay trong trình duyệt, tệp khác thì tải về
     disposition = "inline" if attachment.kind in ("IMAGE", "VIDEO", "AUDIO") else "attachment"
-    return StreamingResponse(
+    return AttachmentStreamingResponse(
         stream,
         media_type=attachment.content_type,
         headers={
