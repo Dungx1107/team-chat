@@ -77,12 +77,14 @@ const api = {
       throw err;
     }
 
-    // Backend báo một thành phần đang hỏng: cập nhật dải thông báo ngay, không chờ lượt hỏi định kỳ
-    if (response.status === 503 && typeof serviceStatus !== "undefined") serviceStatus.refresh();
-
     if (response.status === 204) return true;
 
     const data = await response.json().catch(() => null);
+
+    // File đầy slot là bận cục bộ, không phải dependency hỏng.
+    if (response.status === 503 && data?.code !== "upload_bulkhead_full"
+        && data?.code !== "download_bulkhead_full"
+        && typeof serviceStatus !== "undefined") serviceStatus.refresh();
 
     if (!response.ok) {
       const detail = data && data.detail;

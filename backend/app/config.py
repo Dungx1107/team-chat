@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     RATE_LIMIT_MSG_PER_MINUTE: int = 60  # Số tin nhắn tối đa / 1 phút
     RATE_LIMIT_UPLOAD_MB_PER_5M: float = 50.0  # Số MB tối đa upload / 5 phút
 
+    # Upload và download attachment dùng chung slot, tính trên MỖI worker.
+    # 8 là mức khởi đầu, cần đo mixed workload trước khi chọn ngưỡng triển khai.
+    FILE_BULKHEAD_ENABLED: bool = True
+    FILE_BULKHEAD_MAX_CONCURRENT: int = Field(default=8, ge=1)
+    FILE_BULKHEAD_RETRY_AFTER_SECONDS: int = Field(default=1, ge=1)
+
     # Cấu hình Message Queue (Queue-Based Load Leveling cho gửi tin nhắn)
     ENABLE_MESSAGE_QUEUE: bool = False
     MESSAGE_QUEUE_NAME: str = "queue:messages"
