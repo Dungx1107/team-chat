@@ -4,7 +4,7 @@
 #
 #   1. Tạo project Supabase riêng, cùng vùng với project chính
 #   2. Thêm vào .env:  BENCH_DATABASE_URL=<chuỗi Session pooler, cổng 5432>
-#   3. bash benchmark/experiments/05_cache_aside/run_supabase.sh
+#   3. bash benchmark/experiments/03_cache_aside/run_supabase.sh
 #
 # Supabase gói miễn phí cho ~15 kết nối qua session pooler, nên chạy 1 worker với bể
 # 10 + 5 = 15 kết nối -- đúng điều kiện của các lượt cách A S_off / S_on60.
@@ -12,7 +12,7 @@
 set -u
 cd "$(dirname "$0")/../../.."
 COMPOSE="docker compose -f docker-compose.bench.yml"
-R="$PWD/benchmark/experiments/05_cache_aside/results"
+R="$PWD/benchmark/experiments/03_cache_aside/results"
 STEPS="${STEPS:-100 200 500}"
 CONFIGS="${CONFIGS:-off:false on:true}"
 export MSYS_NO_PATHCONV=1

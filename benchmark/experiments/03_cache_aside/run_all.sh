@@ -1,7 +1,7 @@
 #!/bin/bash
 # Đo Cache-Aside (cách A): Postgres local + giả lập độ trễ tới Supabase.
 #
-#   bash benchmark/experiments/05_cache_aside/run_all.sh
+#   bash benchmark/experiments/03_cache_aside/run_all.sh
 #
 # Ma trận: kịch bản {rooms, rooms_mixed} x cache {tắt, bật} x LẶP lần, xen kẽ để
 # giảm sai lệch theo thời gian. Mỗi lượt: tắt độ trễ -> seed lại -> dựng lại backend
@@ -9,7 +9,7 @@
 set -u
 cd "$(dirname "$0")/../../.."
 COMPOSE="docker compose -f docker-compose.bench.yml"
-R="$PWD/benchmark/experiments/05_cache_aside/results"
+R="$PWD/benchmark/experiments/03_cache_aside/results"
 LATENCY_MS="${LATENCY_MS:-90}"
 REPEATS="${REPEATS:-3}"
 SCENARIOS="${SCENARIOS:-rooms rooms_mixed}"

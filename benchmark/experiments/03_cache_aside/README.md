@@ -1,4 +1,4 @@
-# 05 — Cache-Aside cho danh sách phòng (kèm CQRS mức nhẹ)
+# 03 — Cache-Aside cho danh sách phòng (kèm CQRS mức nhẹ)
 
 Ngày đo: 17–18/11/2026 · Người đo: Dat · Commit: `8fc0a74` (cache trong RAM), `732a9ea` (cache Redis)
 · Đo lặp (4.7, 4.8): 05/12/2026, nhánh `main` commit `8bf32cc`
@@ -22,7 +22,7 @@ Ngày đo: 17–18/11/2026 · Người đo: Dat · Commit: `8fc0a74` (cache tron
   hơn phần chênh lệch đó.
 - Kết luận cho nhóm: Cache-Aside đúng về kiến trúc và có lợi cho tải đọc nhiều (giờ cao
   điểm mở app, khởi động lại server), nhưng **cải tiến có tác dụng lớn nhất trong thực tế
-  là sửa N+1 lịch sử chat** (thí nghiệm 06).
+  là sửa N+1 lịch sử chat** (thí nghiệm 04).
 
 ## 1. Thiết kế
 
@@ -182,7 +182,7 @@ nên mức sau chịu ảnh hưởng của mức trước và không biết dao 
   CPU/RAM từng container, CPU của Locust và của cả máy.
 - Chuẩn đạt: p95 < 3 s và lỗi < 1%, tính trên đoạn chạy đều (sau đợt mở app).
 
-Trung vị (thấp nhất – cao nhất) của các lần đo. Bảng đầy đủ: `results/repeat/SUMMARY.md`.
+Trung vị (thấp nhất – cao nhất) của các lần đo. Bảng đầy đủ: `results/repeat/report_summary.md`.
 
 | Người | Lần | Tắt: p95 | Tắt: lỗi | Bật: p95 | Bật: lỗi | Đạt (tắt / bật) |
 |---|---|---|---|---|---|---|
@@ -263,16 +263,16 @@ không giúp được đợt đầu tiên. Cache ấm sẵn (như sau một th�
 ## Chạy lại
 
 ```bash
-bash benchmark/experiments/05_cache_aside/run_all.sh       # 4.1, 4.2
-bash benchmark/experiments/05_cache_aside/run_session.sh   # 4.4 (CONFIGS để chọn cấu hình)
-ACTIVE_RATIO=0.2 bash benchmark/experiments/05_cache_aside/run_session.sh   # 4.5
-bash benchmark/experiments/05_cache_aside/run_supabase.sh  # 4.6, cần BENCH_DATABASE_URL trong .env
+bash benchmark/experiments/03_cache_aside/run_all.sh       # 4.1, 4.2
+bash benchmark/experiments/03_cache_aside/run_session.sh   # 4.4 (CONFIGS để chọn cấu hình)
+ACTIVE_RATIO=0.2 bash benchmark/experiments/03_cache_aside/run_session.sh   # 4.5
+bash benchmark/experiments/03_cache_aside/run_supabase.sh  # 4.6, cần BENCH_DATABASE_URL trong .env
 
-cd benchmark/experiments/05_cache_aside                    # 4.7, 4.8
+cd benchmark/experiments/03_cache_aside                    # 4.7, 4.8
 python run_repeat.py --repo <thư mục mã nguồn> --plan scan
 python run_repeat.py --repo <thư mục mã nguồn> --plan repeat --levels 800 1000 1250 1500 2000
 python run_repeat.py --repo <thư mục mã nguồn> --plan peak
-python summarize_repeat.py > results/repeat/SUMMARY.md
+python summarize_repeat.py > results/repeat/report_summary.md
 ```
 
 ## Tệp kết quả (`results/`)
@@ -281,7 +281,7 @@ python summarize_repeat.py > results/repeat/SUMMARY.md
 |---|---|
 | `A_rooms_*`, `A_rooms_mixed_*` | 4.1, 4.2 (dùng r1, r2) |
 | `S_off_*`, `S_on60_*` | 4.3 |
-| `S2_a_*`, `S2_b_*`, `S2_c_*` (không có `_active`) | 4.4 (a = lịch sử chat bản cũ, xem thí nghiệm 06) |
+| `S2_a_*`, `S2_b_*`, `S2_c_*` (không có `_active`) | 4.4 (a = lịch sử chat bản cũ, xem thí nghiệm 04) |
 | `S2_*_active0.2*` | 4.5 (`c_..._active0.2` mức 1000/2000 không dùng; dùng `_rerun`) |
 | `B_supabase_*` | 4.6 |
 | `repeat/R_steady_*`, `repeat/R_peak_*` | 4.7, 4.8 (`_samples.json.gz`: mẫu tài nguyên; `run.log`: nhật ký chạy) |

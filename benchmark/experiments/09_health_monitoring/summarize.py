@@ -1,6 +1,6 @@
 """Tổng hợp kết quả run_fault.py thành bảng trước/sau.
 
-    python summarize.py [thư mục results] > SUMMARY.md
+    python summarize.py [thư mục results] > results/report_summary.md
 
 Cửa sổ thời gian, tính theo thời điểm request BẮT ĐẦU (fs = lúc tạo sự cố):
     mốc        [fs-120, fs)     chat đều, chưa có sự cố

@@ -1,142 +1,91 @@
-# 17. Kiến trúc hiện tại (pha 2)
+# 17. Kiến trúc hiện tại và các cơ chế pha 2
 
-Kiến trúc tại thời điểm 10/11/2026, sau các cải tiến pha 2 đã vào code. Kiến trúc pha 1 xem
-tag `phase1-baseline` (commit `aec3478`), tài liệu `docs/01` ở tag đó và slide
-`Team-Chat-Baseline-demo.pptx`.
+Project vẫn là monolith phân tầng. Tài liệu liệt kê các cơ chế hiện có trong mã, không dùng trạng thái “đang làm” của tài liệu cũ thay cho source và không khẳng định một snapshot lịch sử là bản đang chạy.
 
-Hệ thống vẫn là **monolith phân tầng**: một tiến trình FastAPI chứa toàn bộ nghiệp vụ, chia
-4 tầng giao tiếp qua interface. Thay đổi lớn nhất so với pha 1 là **dữ liệu và tệp ra khỏi
-máy chủ**, chuyển lên Supabase.
-
-## Sơ đồ thành phần
-
-Khối viền xanh là chỗ đã đổi so với pha 1, khối nét đứt là phần đang làm.
+## Thành phần
 
 ```mermaid
 flowchart LR
-    subgraph Client["Trình duyệt"]
-        FE["Frontend<br/>HTML / CSS / JS thuần<br/>api.js · ws.js · call.js"]
-    end
-
-    subgraph Server["Máy chủ · Docker Compose"]
-        NGX["nginx<br/>HTTPS 443 · tệp giao diện<br/>proxy /api và /ws"]
-        subgraph BE["Backend FastAPI · 1 worker uvicorn"]
-            API["API<br/>routers REST + /ws<br/>middleware JWT"]
-            SVC["Services<br/>quy tắc nghiệp vụ"]
-            DOM["Domain<br/>thực thể + interface"]
-            REPO["Repositories / Infra<br/>SQLAlchemy · summarize_rooms<br/>SupabaseFileStorage · ConnectionManager"]
-            API --> SVC --> DOM
-            REPO -. "cài đặt interface" .-> DOM
-            SVC --> REPO
-        end
-    end
-
-    subgraph Supabase["Supabase · Seoul (ap-northeast-2)"]
-        PG[("PostgreSQL<br/>qua pooler Supavisor")]
-        ST[("Storage<br/>tệp đính kèm, ảnh đại diện")]
-    end
-
-    GG["Google<br/>xác minh ID token"]
-
-    FE -- "HTTPS: REST + WebSocket" --> NGX
-    NGX -- "/api, /ws" --> API
-    REPO --> PG
-    REPO --> ST
-    SVC --> GG
-
-    classDef changed stroke:#0f7b4f,stroke-width:3px
-    class PG,ST,REPO changed
+    F[Frontend HTML / CSS / JS] <-->|HTTPS / WSS| N[Nginx]
+    N <--> A[FastAPI: API, service, domain, adapters]
+    A <--> P[(Supabase PostgreSQL)]
+    A <--> S[(Supabase Storage)]
+    A <--> R[(Redis: Pub/Sub, cache, limits, queue)]
+    A <-->|Room API| L[LiveKit self-hosted hoặc Cloud]
+    F <-->|GROUP media| L
+    F <-->|DIRECT P2P/TURN| B[Browser khác]
 ```
 
-## Ba kênh giao tiếp
+Backend mặc định 1 Uvicorn worker trong Dockerfile nhưng có thể override nhiều worker. Consumer, monitor, reconciler và registry socket được tạo trong worker tương ứng. Redis cho phép chuyển event/cache chung nhưng không tập trung hóa toàn bộ state trong RAM.
 
-```mermaid
-flowchart LR
-    A["Trình duyệt A"]
-    S["Backend"]
-    B["Trình duyệt B"]
-    SFU["SFU<br/>máy chủ media"]
+## Cơ chế đang có
 
-    A -- "REST: ghi dữ liệu" --> S
-    S -- "WebSocket: đẩy sự kiện" --> A
-    S -- "WebSocket" --> B
-    A <-- "WebRTC mesh: âm thanh / hình ảnh<br/>đi thẳng, tối đa 6 người" --> B
-    A -. "đang làm: gọi nhóm qua SFU" .-> SFU
-    SFU -.-> B
-
-    classDef planned stroke-dasharray:5 5
-    class SFU planned
-```
-
-Quy ước giữ nguyên từ pha 1: **ghi qua REST, nhận thay đổi qua WebSocket**. Tín hiệu bắt tay
-cuộc gọi (offer / answer / ICE) đi qua WebSocket. STUN dùng máy chủ công khai; TURN khai
-qua biến `ICE_SERVERS`.
-
-## Bốn tầng backend
-
-| Tầng | Thư mục | Vai trò | Đổi ở pha 2 |
-|---|---|---|---|
-| API | `app/api/` | Router REST và `/ws`, middleware xác thực JWT, đổi ngoại lệ thành mã HTTP | — |
-| Services | `app/services/` | Quy tắc nghiệp vụ: phòng, tin nhắn, quyền, cuộc gọi | — |
-| Domain | `app/domain/` | Thực thể và interface (`I*Repository`, `IFileStorage`, `IEventPublisher`) | — |
-| Repositories / Infra | `app/repositories/`, `app/infra/` | Cài đặt interface: SQLAlchemy, lưu tệp, WebSocket | `summarize_rooms`, `SupabaseFileStorage`, chọn bộ lưu tệp bằng `STORAGE_BACKEND` |
-
-Cả hai cải tiến dữ liệu đều chỉ chạm tầng dưới cùng. Tầng Services và Domain không đổi, đúng
-như mục đích của việc tách interface: đổi nơi lưu tệp chỉ thay lớp cài đặt `IFileStorage`,
-bỏ N+1 chỉ thay cách repository truy vấn.
-
-## Thay đổi so với pha 1
-
-| Thành phần | Pha 1 | Hiện tại | Trạng thái | Phụ trách |
-|---|---|---|---|---|
-| Cơ sở dữ liệu | Container Postgres chung máy với backend | Supabase Managed PostgreSQL qua pooler | Xong | Dũng |
-| Lưu tệp | Volume `uploads` trên máy chủ | Supabase Storage qua `IFileStorage` | Xong | Dũng |
-| Danh sách phòng | 1 + 4N truy vấn (vòng lặp từng phòng) | Luôn 4 truy vấn (`summarize_rooms`) | Xong | Đạt |
-| Môi trường đo | Không có | `docker-compose.bench.yml` + Locust | Xong | Đạt |
-| Gọi nhóm | WebRTC mesh, tối đa 6 người | Chuyển sang SFU | Đang làm | Nhân |
-| Realtime nhiều worker | WebSocket trong bộ nhớ, 1 worker | Chưa đổi; dự kiến Redis Pub/Sub | Đang làm | — |
-| Máy chủ TURN | Container coturn (profile tùy chọn) | Không còn trong compose; dùng TURN ngoài qua `ICE_SERVERS` | Đã đổi | — |
-
-## Hai môi trường chạy
-
-```mermaid
-flowchart TB
-    subgraph PROD["Production · docker-compose.yml"]
-        P1["nginx"] --> P2["backend"]
-        P2 --> P3[("Supabase PostgreSQL")]
-        P2 --> P4[("Supabase Storage")]
-    end
-    subgraph BENCH["Đo hiệu năng · docker-compose.bench.yml"]
-        L["Locust<br/>benchmark/run_load.py"] --> B2["backend<br/>cổng 8001"]
-        B2 --> B3[("Postgres local<br/>cổng 5433")]
-        B2 --> B4[("volume bench_uploads")]
-    end
-```
-
-| | Production | Đo hiệu năng |
+| Cơ chế | Thay đổi ở tầng nào | Cách hoạt động / giới hạn |
 |---|---|---|
-| Database | Supabase | Postgres local, 2000 user ảo, 400 phòng |
-| Lưu tệp | Supabase Storage | Volume local (`STORAGE_BACKEND=local`) |
-| Cấu hình | `.env` | Ghi trong file compose, không đọc `.env` |
-| Vào bằng | nginx, HTTPS 443 | Thẳng backend, cổng 8001 |
+| Supabase PostgreSQL/Storage | Infrastructure/deployment | Dữ liệu/file ngoài host; không có DB local ứng dụng |
+| Batch Query phòng/lịch sử | Repository/data access | Ghép dữ liệu theo lô ở các đường đã tối ưu, không bảo đảm mọi route hết N+1 |
+| Redis Pub/Sub | Realtime infrastructure | Event giữa worker, origin_id bỏ self-echo; registry vẫn local |
+| Cache-Aside, CQRS mức nhẹ | Query + cache infrastructure | Danh sách phòng tách đường đọc; membership/summary cache và invalidation |
+| Circuit Breaker cache | Redis adapter | Lỗi Redis tạm bỏ qua cache, fallback DB |
+| Rate Limiting | Nginx + API middleware | Auth theo IP; text/upload theo user qua Redis Lua |
+| Queue-Based Load Leveling, Competing Consumers | API/consumer/queue/repository | 202 admission, batch persist, recovery/retry và idempotency job |
+| Health Endpoint Monitoring | Infrastructure/application/API/deployment | Probe nền, readiness/liveness, fail-fast và guard theo chức năng |
+| SFU | Realtime/media + application + frontend | GROUP LiveKit, DIRECT giữ P2P; admission/snapshot/cleanup |
+| Unit of Work | Domain port + service + data access | Transaction cho create room, refresh và FILE metadata |
+| Admission Bulkhead | ASGI middleware | 16 slot chung attachment mỗi worker, reject sớm khi đầy |
+| Startup migration helper | DB infrastructure/startup | Ledger hash, advisory lock, từng transaction; chưa có Alembic |
 
-Hai môi trường chạy song song được, không dùng chung dữ liệu. Cách chạy:
-[`benchmark/README.md`](../benchmark/README.md).
+Nguồn tổng hợp: [kiến trúc](02-architecture.md), [backend](03-backend.md), [database](05-database.md), [realtime](08-websocket-realtime.md), [SFU](10-call-features.md), [file/UoW/Bulkhead](11-file-storage.md).
 
-## Giới hạn hiện tại (đo được)
+## SFU, UoW và Bulkhead giải quyết các ranh giới khác nhau
 
-| Đo | Kết quả với 1 worker |
+| Nội dung | SFU | UoW | Bulkhead |
+|---|---|---|---|
+| Điểm tác động | Media GROUP | Transaction DB theo use case | Admission công việc attachment |
+| Bảo toàn | DIRECT P2P | Hành vi repository ngoài phạm vi UoW | Text/avatar không dùng ngân sách file |
+| Cơ chế chính | Forward track qua SFU, token/room, reconcile | Flush + một commit/rollback | Counter task local, full → 503, cleanup trước trả slot |
+| Giới hạn | Mạng/CPU/băng thông/quota, worker reconciler | Không atomic với Storage/event bus | Không executor riêng, không giới hạn tập trung nhiều worker |
+
+Không có WebSocket backpressure từng socket hoặc Sidecar được bổ sung trong trạng thái mã đang mô tả. Không gắn các pattern chưa có vào danh sách chỉ vì từng được đề xuất.
+
+## Hai môi trường
+
+| Nội dung | Ứng dụng | Benchmark mặc định |
+|---|---|---|
+| DB | Supabase | PostgreSQL local |
+| File | Supabase Storage | Local volume |
+| Ingress | Nginx HTTPS | Backend trực tiếp port 8001 |
+| JWT | Secret ứng dụng | Secret riêng |
+| Cache/queue/PubSub | Theo Settings/Compose | BENCH_* và environment Compose |
+| LiveKit | Self-hosted hoặc Cloud theo config | Service self-hosted kế thừa, profile tùy chọn |
+
+Compose benchmark vẫn có nội suy biến host/.env đã ánh xạ, không phải hoàn toàn không đọc cấu hình local. Các biến Bulkhead cần override riêng. Tranh cổng LiveKit có thể xảy ra khi hai môi trường bật SFU local cùng host.
+
+## Kết quả có trong project
+
+| Chủ đề | Báo cáo nguồn |
 |---|---|
-| Gửi tin | Chịu được khoảng 100–120 người dùng đồng thời; kẹt hẳn từ 150 |
-| Danh sách phòng | p95 1983 → 202 ms ở 50 người sau khi bỏ N+1 |
-| Nguyên nhân kẹt | Bể kết nối DB (5 + 10) cạn khi 40 luồng của FastAPI cùng chờ; CPU còn dư |
+| Redis Pub/Sub | [01_redis_pubsub](../benchmark/experiments/01_redis_pubsub/README.md) |
+| N+1 danh sách phòng | [02_rooms_n_plus_1](../benchmark/experiments/02_rooms_n_plus_1/README.md) |
+| Cache-Aside | [03_cache_aside](../benchmark/experiments/03_cache_aside/README.md) |
+| N+1 lịch sử | [04_history_n_plus_1](../benchmark/experiments/04_history_n_plus_1/README.md) |
+| SFU | [05_group_sfu](../benchmark/experiments/05_group_sfu/report_summary.md) |
+| Rate Limiting | [06_rate_limit](../benchmark/experiments/06_rate_limit/README.md) |
+| UoW | [07_unit_of_work](../benchmark/experiments/07_unit_of_work/results/report_summary.md) |
+| Message Queue | [08_message_queue](../benchmark/experiments/08_message_queue/README.md) |
+| Health | [09_health_monitoring](../benchmark/experiments/09_health_monitoring/README.md) |
+| Bulkhead | [10_file_bulkhead](../benchmark/experiments/10_file_bulkhead/results/report_summary.md) |
 
-Chi tiết: `benchmark/experiments/*/results/report_summary.md`.
+Kết quả gắn với workload, worker, cấu hình và snapshot của phép đo đó. Không đưa số “chịu được X user” làm giới hạn chung của bản hiện tại, không trộn HTTP 202 với persist/delivery, không dùng HTTP throughput kết luận media SFU. Tài liệu này không sinh thêm kết quả hoặc so với baseline ngoài repository.
 
-Các giới hạn kiến trúc còn lại:
+## Giới hạn kiến trúc còn lại
 
-- **Một worker.** `ConnectionManager` giữ danh sách kết nối WebSocket trong bộ nhớ của tiến
-  trình, nên chạy nhiều worker thì người ở worker này không nhận được sự kiện từ worker kia.
-  Cần kênh dùng chung như Redis Pub/Sub.
-- **Bể kết nối DB** nhỏ hơn số luồng xử lý request: nút thắt đầu tiên khi tải tăng.
-- **Gọi nhóm dạng mesh** tối đa 6 người; mỗi người gửi một luồng tới từng người khác.
+- Presence/subscription/thu hồi local chưa phải distributed state hoàn chỉnh.
+- Broadcast socket chưa có bounded queue; một số DB call WS vẫn đồng bộ.
+- Supabase adapter đọc toàn bộ file vào RAM; object cleanup chưa atomic với DB.
+- UoW chưa bao trùm mọi lời mời/nickname và write khác.
+- API worker đồng thời làm consumer/reconciler/monitor, có cạnh tranh tài nguyên khi scale.
+- Internet media cần topology thực; URL web public không giải quyết mọi ICE.
+- Startup SQL có ledger nhưng không tự sinh/rollback migration cho mọi thay đổi.
+
+Các giới hạn là mô tả source, không phải thay đổi mới hoặc xác nhận đã gặp lỗi trong lượt đo mới. Lệnh chạy/benchmark ở [RUN_GUIDE](../RUN_GUIDE.md).

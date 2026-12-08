@@ -1,94 +1,117 @@
-# 14. Luồng hoạt động
+# 14. Luồng xử lý xuyên tầng
 
-Mỗi luồng được vẽ **qua đủ các tầng**, với tên file và hàm thật, để có thể mở code ra đọc theo.
-Cách các tầng nối với nhau về nguyên tắc: [02](02-architecture.md).
+Tài liệu dùng tên file/hàm trong mã để lần theo request. Các bước là mô tả đường chạy, không phải log của một phép kiểm thử mới.
 
-Ký hiệu tầng trong sơ đồ:
+## Login
 
-| Tiền tố | Tầng | Thư mục |
-|---|---|---|
-| **FE** | Frontend | `frontend/js/` |
-| **API** | Giao tiếp | `backend/app/api/` |
-| **SVC** | Ứng dụng | `backend/app/services/` |
-| **DOM** | Nghiệp vụ lõi | `backend/app/domain/models/` |
-| **REPO / INFRA** | Hạ tầng | `backend/app/repositories/`, `backend/app/infra/` |
+```text
+app.js / api.login
+ → routers/auth.py: login
+ → AuthService.login
+ → UserRepository.get_by_email + verify_password
+ → create_access_token + generate_refresh_token
+ → RefreshTokenRepository.create
+ → TokenResponse → api.setSession
+```
 
----
+Register tạo user nhưng chưa cấp phiên; Google login đi qua verify ID token và email_verified rồi tạo/tìm user. Xem [auth](06-authentication-authorization.md).
 
-## 1. Đăng nhập
+## Refresh token với UoW
 
 ```mermaid
 sequenceDiagram
     participant F as api.js
-    participant R as auth.py
+    participant A as auth router
     participant S as AuthService
-    participant U as user_repo.py
-    participant T as refresh_token_repo.py
-    participant DB as Supabase PostgreSQL
-    F->>R: POST /api/auth/login
-    R->>S: login(LoginRequest)
-    S->>U: find user
-    S->>S: verify_password + create JWT
-    S->>T: lưu hash refresh token
-    T->>DB: insert
-    S-->>F: TokenResponse
-    F->>F: lưu localStorage
+    participant U as SqlAlchemyUnitOfWork
+    participant D as PostgreSQL
+    F->>A: POST auth/refresh
+    A->>S: rotate_refresh_token
+    S->>U: mở session riêng
+    U->>D: đọc token có row lock
+    S->>U: revoke cũ + tạo mới
+    U->>D: commit một transaction
+    S-->>F: access + refresh mới
 ```
 
-Người gửi nhận tin của chính mình **hai lần**: một lần trong phản hồi `201`, một lần qua
-`message.created`. Frontend bỏ bản trùng theo `id`.
+Nhánh reuse khác: thu hồi token user, commit, sau đó trả lỗi. Không throw trước commit rồi mong thu hồi vẫn tồn tại.
 
-`publish_to_room` được gọi từ code đồng bộ trong threadpool; `ConnectionManager` dùng
-`run_coroutine_threadsafe` đẩy việc gửi sang event loop chính.
+## Tạo phòng
 
----
+`rooms.js → api.createRoom → rooms.py → RoomService.create_room → UoW.rooms.create → UoW.rooms.add_member(OWNER) → uow.commit → room.created`.
 
-## 3. Tìm và tham gia phòng công khai
+Hai write dùng session UoW, không phải hai commit repository độc lập. Event được phát sau commit.
+
+## Danh sách phòng và cache
+
+`rooms.py:list_rooms → IRoomQueries → CachedRoomQueries → Redis cache membership/summary → cache miss gọi RoomQueries/RoomRepository → ghép response`.
+
+Đường ghi phát event qua RoomCacheInvalidator ở các service được wiring publisher này, xóa key rồi chuyển tiếp realtime. Một số router phát trực tiếp ConnectionManager, nên không mô tả tất cả event đều tự đi qua invalidator.
+
+## Gửi text trực tiếp
+
+```text
+messages.js → api.sendMessage → POST messages
+ → asyncio.to_thread(_send_message_sync)
+ → SessionLocal + MessageService
+ → validate_send_message
+ → MessageRepository.create / commit mặc định
+ → event publisher → ConnectionManager / Redis Pub/Sub
+ → HTTP 201 và message.created đến client theo đường độc lập
+```
+
+UI bỏ tin trùng theo ID; không có một ACK chung bảo đảm response và mọi event cùng hoàn tất. Event dispatch có thể chưa giao xong khi API trả.
+
+## Gửi text qua queue
+
+```text
+POST text
+ → validate schema/domain và membership cache/DB
+ → message_queue.enqueue
+ → HTTP 202
+ → consumer nhận/batch validate
+ → persist DB, client_job_id chống ghi trùng
+ → event + complete/ACK queue
+```
+
+Recovery có heartbeat/lease, retry/backoff và dead-letter theo implementation. 202 không đồng nghĩa persist; DB commit và publish/Redis completion là các ranh giới khác nhau, không phải transaction phân tán duy nhất.
+
+## Upload/download và Bulkhead
 
 ```mermaid
-sequenceDiagram
-    participant F as messages.js/api.js
-    participant R as messages.py
-    participant S as MessageService
-    participant M as message_repo.py
-    participant DB as Supabase PostgreSQL
-    participant W as event publisher/ConnectionManager
-    participant C as other clients
-    F->>R: POST /api/rooms/{id}/messages
-    R->>S: create message
-    S->>M: persist
-    M->>DB: insert messages
-    S->>W: message.created
-    W-->>C: broadcast subscribed room
-    R-->>F: message response
+flowchart TB
+    A[Request attachment] --> B{Slot chung worker còn?}
+    B -->|Không| X[503 + Retry-After]
+    B -->|Có| C[Nhận slot, chạy app phía trong]
+    C --> U[Upload: quyền đọc ngắn, Storage.save]
+    U --> M[UoW: kiểm tra lại quyền, attachment + FILE]
+    M --> K[Commit, event, response]
+    C --> D[Download: quyền, Storage.open_stream]
+    D --> S[AttachmentStreamingResponse]
+    K --> F[App/cleanup hoàn tất, trả slot]
+    S --> F
 ```
 
-Thứ tự hai lệnh cuối quan trọng: phát `member_left` **trước** rồi mới thu hồi, nên người bị xóa
-còn kịp biết để đóng phòng. Hai coroutine vào event loop theo thứ tự xếp hàng.
+Upload lỗi sau lưu object có cleanup bù. Download đóng stream trong finally có shield. Không nhả ngân sách chỉ vì HTTP waiter bị cancel nếu tác vụ bên trong chưa xong.
 
-Quyền kiểm tra ở hai nơi khác nhau: "có quyền quản lý thành viên không" và "ai cao hơn ai" là
-câu hỏi gửi cho **thực thể** `RoomMember`; còn "người bị xóa không được vào lại" là việc của
-**service**, vì nó cần ghi vào một bảng khác.
+## DIRECT call
 
----
+`call.js → calls.py/CallService.start_call → CallRepository → incoming → accept → call.signal qua ws.py → relay_signal → PeerConnection media`.
 
-## 5. Lời mời
+REST lưu lifecycle; WS relay signal sau kiểm tra; P2P/TURN truyền media. DIRECT không dùng Room API SFU.
 
-`messages.js/profile.js/rooms.js -> multipart API -> router -> service -> SupabaseFileStorage.save() -> Supabase Storage bucket + metadata/attachment repository hoặc avatar field -> response`. Attachment download đi qua `GET /api/attachments/{attachment_id}` và kiểm tra quyền room.
+## GROUP call
 
-Toàn bộ luật "được vào không" nằm trong `Call.join()` — service chỉ nạp, gọi, lưu, phát. Âm
-thanh và hình ảnh không bao giờ đi qua backend.
+`call.js → group/join → CallService admission → sfu-session → GroupMediaService.session → LiveKitGateway.ensure_room → kiểm tra lại admission → token → GroupSfuTransport.connect`.
 
----
+Media browser ↔ LiveKit. `sfu-sync`/reconciler đọc snapshot, cập nhật state/session/deadline và dọn participant/room. Webhook receiver có thể kích hoạt sync sau verify; sender self-hosted chưa cấu hình trong YAML hiện tại.
 
-## Tóm tắt: mỗi tầng làm gì trong mọi luồng
+## Rời/xóa thành viên
 
-| Use case | Entry points | Core implementation |
-| --- | --- | --- |
-| Login/refresh | `frontend/js/api.js`, `auth.py` | `auth_service.py`, `jwt.py`, `password.py`, token repositories |
-| Room/member | `frontend/js/rooms.js` | `rooms.py`, `room_service.py`, `room_repo.py` |
-| Message | `frontend/js/messages.js` | `messages.py`, `message_service.py`, `message_repo.py` |
-| Realtime | `frontend/js/ws.js` | `ws.py`, `connection_manager.py`, event publisher |
-| Profile | `frontend/js/profile.js` | `users.py`, `user_service.py`, `user_repo.py` |
-| Call | `frontend/js/call.js` | `calls.py`, `call_service.py`, `call_repo.py` |
-| Files | `frontend/js/api.js` and feature modules | `file_storage.py`, `supabase_storage.py`, attachment/avatar routes |
+RoomService kiểm tra vai trò, sửa membership/ban, phát member event và revoke subscription cục bộ. Router liên quan còn gọi GroupMediaService để loại participant khỏi GROUP. Không có guarantee mọi socket ở mọi worker bị thu hồi tức thời; xem [realtime](08-websocket-realtime.md).
+
+## Health
+
+Adapters probe → HealthMonitor cập nhật snapshot → readiness/guard đọc trạng thái → fail-fast DB hoặc hạn chế chức năng phụ thuộc. Liveness kiểm tra monitor/loop, không ping DB trực tiếp. Consumer/reconciler chỉ có task health khi được bật.
+
+Nguồn: [routers](../backend/app/api/routers/), [services](../backend/app/services/), [dependencies.py](../backend/app/api/dependencies.py), [infra](../backend/app/infra/).

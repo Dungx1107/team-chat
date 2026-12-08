@@ -2,7 +2,7 @@
 # Đo bằng kịch bản phiên dùng app thật (session), cách A: Postgres local + giả lập
 # độ trễ tới Supabase.
 #
-#   bash benchmark/experiments/05_cache_aside/run_session.sh
+#   bash benchmark/experiments/03_cache_aside/run_session.sh
 #   CONFIGS="b:new:false:redis:4" bash .../run_session.sh     # chạy riêng một cấu hình
 #
 # Mỗi cấu hình "nhãn:lịch_sử:cache:backend_cache:số_worker":
@@ -12,7 +12,7 @@
 set -u
 cd "$(dirname "$0")/../../.."
 COMPOSE="docker compose -f docker-compose.bench.yml"
-R="$PWD/benchmark/experiments/05_cache_aside/results"
+R="$PWD/benchmark/experiments/03_cache_aside/results"
 LATENCY_MS="${LATENCY_MS:-90}"
 TTL="${TTL:-60}"
 # Tỉ lệ người dùng chat chủ động (1 = ai cũng chat liên tục, xem locustfile.py)

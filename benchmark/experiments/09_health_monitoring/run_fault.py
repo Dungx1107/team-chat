@@ -35,7 +35,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]                      # repo đang chứa bộ đo này
 LOCUSTFILE = ROOT / "benchmark" / "locustfile.py"
-LK_BIN_DIR = ROOT / "benchmark" / "experiments" / "07_livekit_sfu" / "bin"
+LK_BIN_DIR = ROOT / "benchmark" / "experiments" / "05_group_sfu" / "bin"
 HOST = "http://localhost:8001"
 
 ARRIVAL_S, FAULT_AT_S, FAULT_LEN_S, TOTAL_S = 60, 180, 60, 360

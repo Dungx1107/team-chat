@@ -3,7 +3,7 @@
 Chạy SAU shared/seed_data.py (seed chung xóa sạch DB), trong container của môi trường đo:
 
     docker compose -f docker-compose.bench.yml run --rm backend \
-        python /benchmark/experiments/04_rooms_n_plus_1/seed_rooms.py
+        python /benchmark/experiments/02_rooms_n_plus_1/seed_rooms.py
 
 Mỗi mức trong ROOM_LEVELS có một user riêng tham gia đúng ngần ấy phòng, mỗi phòng
 có MESSAGES_PER_ROOM tin. Token ghi ra data/tokens_rooms.csv.

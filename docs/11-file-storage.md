@@ -1,84 +1,74 @@
-# 11. Lưu trữ tệp
+# 11. File Storage, UoW và Bulkhead
 
-## Ba loại tệp, một chỗ lưu
+Attachment và avatar dùng cùng port [IFileStorage](../backend/app/domain/interfaces/file_storage.py). Adapter được chọn tại [dependencies.py](../backend/app/api/dependencies.py): `STORAGE_BACKEND=local` dùng filesystem, các cấu hình khác theo nhánh hiện tại dùng SupabaseFileStorage.
 
-`backend/app/domain/interfaces/file_storage.py` định nghĩa abstraction; `backend/app/infra/storage/supabase_storage.py` triển khai lưu trên Supabase Storage. File được đặt bằng UUID và chỉ giữ extension gốc, tránh dùng trực tiếp filename do client cung cấp.
+## Hai adapter và nơi lưu
 
-Cả ba đều nằm phẳng trong một thư mục: `/app/uploads` trong container `backend`, gắn với
-Docker volume **`uploads`**. Volume tách khỏi mã nguồn và khỏi dữ liệu PostgreSQL, nên dựng
-lại container không mất tệp.
+| Môi trường | Adapter | Nơi lưu |
+|---|---|---|
+| Ứng dụng Compose mặc định | [SupabaseFileStorage](../backend/app/infra/storage/supabase_storage.py) | Bucket Supabase |
+| Benchmark mặc định | [LocalFileStorage](../backend/app/infra/storage/local_storage.py) | `/app/uploads`, volume bench_uploads |
+
+Compose ứng dụng không có named volume `uploads`. Backend vẫn tạo thư mục UPLOAD_DIR nhưng không vì thế mà attachment ứng dụng đang lưu local. Tên object/file là UUID + extension giới hạn; tên gốc lưu trong metadata. UUID giảm rủi ro trùng/đường dẫn nhưng không thay thế kiểm tra nội dung.
+
+`_safe_path()` thuộc LocalFileStorage; không phải hàm của Supabase adapter. Không mô tả mọi adapter đều dùng cùng cơ chế filesystem. Avatar Google có thể là URL từ provider trong user record, không phải object đã import vào bucket.
+
+## Upload attachment
+
+Nguồn: [messages router](../backend/app/api/routers/messages.py), [MessageService](../backend/app/services/message_service.py).
 
 ```text
-Browser
- -> api.js multipart upload
- -> users.py/rooms.py/messages.py
- -> UserService/RoomService/MessageService
- -> SupabaseFileStorage.save()
- -> metadata AttachmentModel hoặc avatar path
- -> Supabase Storage bucket
- -> response URL/id
+POST upload
+ → Auth / Bulkhead / RateLimit / multipart
+ → Kiểm tra quyền trong transaction đọc ngắn, đóng
+ → Storage.save
+ → UoW mới: kiểm tra lại quyền
+ → Attachment + FILE message
+ → Commit
+ → Event và response 201
 ```
 
-Lý do:
+UoW sở hữu session riêng và repository flush; metadata attachment/message cùng transaction. Không giữ transaction ghi DB qua toàn bộ I/O Storage. Nếu tạo entity hoặc ghi metadata lỗi, service thử xóa object vừa lưu. Cleanup là best-effort; Storage và DB không có distributed commit, không bảo đảm mọi lỗi đều dọn object thành công.
 
-| Mối nguy | Cách tên UUID chặn |
+## Giới hạn và RAM
+
+| Lớp | Hành vi |
 |---|---|
-| Hai người tải lên cùng tên `bao-cao.pdf` | Không bao giờ trùng |
-| Tên gốc lộ thông tin | Tên trên ổ đĩa không nói gì |
-| **Path traversal**: tên tệp `../../etc/passwd` | Không dùng tên gốc làm đường dẫn |
+| Nginx | Request body 30m |
+| RateLimitMiddleware | Counter upload theo user và giới hạn request theo middleware |
+| Attachment entity | 25 MiB |
+| Avatar service | 5 MiB, MIME JPEG/PNG/GIF/WEBP |
 
-Thêm một lớp nữa ở `_safe_path()`: mọi đường dẫn đều cắt chỉ còn phần tên (`basename`), rồi
-kiểm tra đường dẫn tuyệt đối sau khi giải vẫn nằm trong thư mục gốc. Áp dụng cho cả đọc và
-xóa, không chỉ ghi.
+Adapter Supabase hiện `read()` toàn bộ upload rồi gửi bytes; download tải bytes và bọc BytesIO. Object có thể được lưu trước khi entity kiểm tra size, sau đó service thử dọn nếu không hợp lệ. Không khẳng định có streaming end-to-end hoặc direct-to-storage. Truy cập backend trực tiếp bỏ qua giới hạn Nginx, dù middleware/entity vẫn có phạm vi riêng.
 
-Backend dùng `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` và `SUPABASE_STORAGE_BUCKET` để truy cập bucket Supabase. Vì file nằm ngoài container nên không phụ thuộc vòng đời Docker; Compose chỉ bind mount mã nguồn `./backend:/app`.
+## Download và cleanup
 
-Lưu ý: tệp được **ghi xong rồi mới** kiểm tra kích thước, vì kích thước thật chỉ biết sau khi
-ghi. Tệp quá lớn bị xóa ngay sau đó. nginx chặn trước ở mức 30 MB (`client_max_body_size`),
-nên không ai đẩy được tệp khổng lồ vào đĩa.
+GET attachment xác minh metadata/quyền phòng, kiểm tra object tồn tại, mở stream và trả [AttachmentStreamingResponse](../backend/app/api/routers/messages.py). Response sở hữu stream và đóng trong finally, cleanup được shield khi disconnect. Header Content-Disposition là inline cho media theo kind, attachment cho file khác.
 
-## Tải tệp về
+Frontend fetch bằng Bearer token và tạo Blob URL để render/download. GET avatar công khai dùng luồng response riêng, không có cùng ngân sách Bulkhead/response class chỉ vì cũng là file. Không suy mọi đường stream đều đã có lifecycle cleanup giống attachment.
 
-Tệp đính kèm cần quyền: `GET /api/attachments/{id}` kiểm tra người tải là thành viên phòng
-chứa tin đó. Vì cần header `Authorization`, frontend **không** đặt URL thẳng vào `<img src>`
-mà:
+## Admission Bulkhead
 
-1. `fetch` có kèm token → nhận về `Blob`
-2. `URL.createObjectURL(blob)` → địa chỉ `blob:...` chỉ sống trong tab đó
-3. Gán địa chỉ này vào `<img>`, `<video>`, `<audio>`
+[FileBulkheadMiddleware](../backend/app/api/middlewares/file_bulkhead_middleware.py) bảo vệ đúng:
 
-Việc này nằm ở `hydrateSecureMedia()` trong `messages.js`: mọi phần tử có thuộc tính
-`data-secure-src` được thay bằng `blob:` URL sau khi hiển thị tin nhắn.
+- POST `/api/rooms/{id}/messages/upload`
+- GET `/api/attachments/{id}`
 
-Ảnh đại diện thì ngược lại: là đường dẫn công khai, vì xuất hiện ở khắp nơi và tải bằng
-`fetch` từng cái thì quá nặng. Đổi lại, ai biết `user_id` cũng xem được ảnh đại diện — chấp
-nhận được với ảnh đại diện.
+Hai loại dùng chung 16 slot mỗi worker. Đầy trả 503, `Retry-After`, code upload/download_bulkhead_full; không có hàng chờ vô hạn. Middleware nằm sau auth/fail-fast nhưng trước rate-limit buffering và multipart parsing.
 
-Đổi ảnh đại diện thì frontend thêm `?v=<thời điểm>` vào URL để trình duyệt không dùng lại ảnh
-cũ trong cache.
+Slot gắn với task phía trong, chỉ nhả khi task hoàn tất, kể cả cleanup. Chờ request dùng shield để cancellation của HTTP waiter không làm ngân sách tưởng thread/stream đã dừng. Mỗi process có bộ đếm riêng; N worker có trần lý thuyết N × slot, không phải limiter phân tán.
 
-## Xóa tệp
+Bulkhead không bao gồm avatar, không tạo executor hoặc băng thông riêng và không giảm RAM mỗi file. Đổi `.env` ứng dụng có tác dụng khi recreate; benchmark phải truyền environment qua override do Compose benchmark chưa ánh xạ các biến file này từ host.
 
-| Khi | Tệp trên ổ đĩa |
+## Xóa object và dữ liệu DB
+
+| Thao tác | Hành vi |
 |---|---|
-| Đổi ảnh đại diện (người hoặc phòng) | ✅ Ảnh cũ bị xóa |
-| Tải lên quá giới hạn hoặc sai định dạng | ✅ Bị xóa ngay |
-| Xóa tin nhắn (xóa mềm) | ❌ **Còn nguyên** |
-| Xóa phòng | ❌ **Còn nguyên** — dòng `attachments` cũng còn |
+| Đổi avatar | Service thử xóa ảnh cũ theo adapter |
+| Upload attachment nhưng metadata lỗi | Service thử cleanup object mới |
+| Soft-delete tin | Không tự xóa object |
+| Xóa phòng/cascade DB | Không có hook bảo đảm dọn toàn bộ object Storage |
 
-Hai dòng cuối nghĩa là volume `uploads` chỉ lớn lên. Cần một tác vụ dọn tệp mồ côi nếu chạy
-lâu dài.
+Không hướng dẫn xóa volume uploads để reset file ứng dụng: file đang trên Supabase. Backup/cleanup cần phối hợp object với metadata DB. Hiện không có tác vụ dọn orphan tổng quát hoặc virus scanning/content sniffing độc lập trong luồng đã đọc.
 
-## Sao lưu và xóa sạch
-
-```bash
-# Xem dung lượng
-docker compose exec backend du -sh /app/uploads
-
-# Xóa sạch MỌI tệp (không thể khôi phục)
-docker compose down
-docker volume rm team-chat_uploads
-docker compose up -d
-```
-
-`SupabaseFileStorage.save()` đọc toàn bộ upload trước khi gửi lên Supabase; giới hạn Nginx request là `30m`, lớn hơn giới hạn attachment 25 MB. Bucket cần được tạo trước trong Supabase Dashboard. Hệ thống chưa có virus scanning hoặc content sniffing độc lập được xác định từ source.
+Xem [database](05-database.md), [security](13-security.md), [RUN_GUIDE](../RUN_GUIDE.md), [kết quả Bulkhead](../benchmark/experiments/10_file_bulkhead/results/report_summary.md).

@@ -1,153 +1,74 @@
 # 4. Frontend
 
-Frontend là **HTML + JavaScript thuần**, không framework, không bước build. nginx phục vụ
-thẳng thư mục `frontend/`; sửa file xong chỉ cần `Ctrl + F5`.
+Frontend là HTML/CSS/JavaScript thuần, Nginx phục vụ trực tiếp thư mục `frontend/`. Không có npm build hoặc framework component/state. Cài đặt/chạy xem [RUN_GUIDE](../RUN_GUIDE.md).
 
-## Các file
+## Module và thứ tự nạp
 
-| File | Dòng | Trách nhiệm |
-|---|---|---|
-| `index.html` | ~300 | Khung giao diện: màn đăng nhập, sidebar, vùng chat, khung cuộc gọi, các vùng chứa modal/toast |
-| `css/style.css` | ~200 | Phần CSS mà Tailwind không phủ: avatar, chấm online, thanh cuộn, hiệu ứng |
-| `js/api.js` | ~390 | Mọi lời gọi REST; giữ token; tự làm mới phiên khi gặp 401 |
-| `js/ui.js` | ~240 | Hàm dùng chung: **chống XSS** (`escapeHtml`), avatar, định dạng thời gian, toast, modal, giao diện sáng/tối |
-| `js/ws.js` | ~190 | Đối tượng `realtime`: mở WebSocket, nối lại, ping, đăng ký phòng, phân phát sự kiện |
-| `js/profile.js` | ~170 | Hồ sơ của mình và xem hồ sơ người khác |
-| `js/rooms.js` | ~720 | Danh sách phòng, tìm phòng/người, chọn phòng, thành viên, vai trò, cài đặt phòng |
-| `js/messages.js` | ~510 | Hiển thị, gửi, sửa, xóa, ghim, biểu cảm, tệp, đang gõ |
-| `js/call.js` | ~1540 | Toàn bộ cuộc gọi: WebRTC, mesh nhiều người, giao diện cuộc gọi |
-| `js/app.js` | ~450 | Khởi động; đăng nhập (kể cả Google); **đăng ký mọi bộ xử lý sự kiện realtime**; lời mời |
+Nguồn: [index.html](../frontend/index.html).
 
-## Thứ tự nạp
-
-Các file dùng **biến toàn cục** của nhau, nên thứ tự trong `index.html` là bắt buộc:
-
-```
-Tailwind (CDN) → Google Identity (CDN)
-  → api.js → ui.js → ws.js → profile.js → rooms.js → messages.js → call.js → app.js
+```text
+api.js → ui.js → ws.js → profile.js → rooms.js → messages.js
+       → LiveKit SDK CDN → group-sfu.js → call.js → app.js
 ```
 
-`app.js` nạp cuối vì nó dùng hàm của tất cả các file khác. Đổi thứ tự là lỗi
-`... is not defined`.
+Tailwind và Google Identity cũng được nạp từ CDN. Các script chia sẻ biến/hàm global nên thứ tự là một phần của contract. `GroupSfuTransport` cần SDK trước khi được dựng; `app.js` dùng các module đã nạp.
 
-```mermaid
-flowchart BT
-    api[api.js<br/>REST + token]
-    ui[ui.js<br/>tiện ích]
-    ws[ws.js<br/>realtime]
-    profile[profile.js]
-    rooms[rooms.js]
-    messages[messages.js]
-    call[call.js]
-    app[app.js<br/>khởi động + sự kiện]
-    ws --> api
-    ui --> api
-    profile --> api & ui
-    rooms --> api & ui & ws
-    messages --> api & ui & ws & rooms
-    call --> api & ui & ws & rooms
-    app --> api & ui & ws & rooms & messages & profile & call
-```
-
-## Trạng thái phía client
-
-Không có thư viện quản lý trạng thái; trạng thái là các biến toàn cục:
-
-| Biến | File | Giữ gì |
-|---|---|---|
-| `currentRoom` | `rooms.js` | Phòng đang mở, kèm `my_role` |
-| `roomsCache` | `rooms.js` | Danh sách phòng đã tham gia |
-| `membersCache` | `rooms.js` | Thành viên phòng đang mở |
-| `searchedRooms` | `rooms.js` | Phòng công khai vừa tìm được, chưa tham gia |
-| `messagesCache` | `messages.js` | Tin nhắn phòng đang mở |
-| `pinnedMessagesCache` | `messages.js` | Tin đã ghim |
-| `roomInvites` | `app.js` | Lời mời đang chờ trả lời |
-| `callUI.peers` | `call.js` | `user_id → { RTCPeerConnection, luồng, tín hiệu đang chờ }` |
-| `localStorage` | `api.js` | `access_token`, `refresh_token`, `current_user`, `theme` |
-
-## Kết nối tới backend
-
-`api.js` tự quyết định địa chỉ backend:
-
-```javascript
-const USE_SAME_ORIGIN = window.location.port !== "3000";
-```
-
-- Vào qua nginx (`https://localhost`, IP LAN, đường hầm Cloudflare): gọi cùng origin — `/api` và `/ws`.
-- Chạy kiểu cũ bằng `python -m http.server 3000`: gọi thẳng `http://<host>:8000`.
-
-### Token và làm mới phiên
-
-```mermaid
-sequenceDiagram
-    participant UI
-    participant A as api.request()
-    participant B as Backend
-    UI->>A: gọi API bất kỳ
-    A->>B: kèm Bearer access_token
-    B-->>A: 401 (token hết hạn)
-    A->>B: POST /auth/refresh (refresh_token)
-    alt làm mới được
-        B-->>A: cặp token mới
-        A->>A: lưu vào localStorage
-        A->>B: gửi lại request ban đầu (một lần)
-        B-->>A: 200
-        A-->>UI: kết quả
-    else refresh token cũng hỏng
-        A->>A: xóa token
-        A-->>UI: sự kiện "session-expired"
-        UI->>UI: về màn đăng nhập, báo "phiên đã hết hạn"
-    end
-```
-
-Trước khi có cơ chế `session-expired`, ứng dụng nuốt lỗi 401: người dùng bấm gửi mà không
-có gì xảy ra, không biết vì sao.
-
-## Realtime: `ws.js`
-
-Đối tượng `realtime` bọc một WebSocket và hoạt động như một bộ phân phát sự kiện:
-
-```javascript
-realtime.on("message.created", (data) => { ... });   // đăng ký
-realtime.emit(msg.event, msg.data);                   // ws.js gọi khi nhận tin
-```
-
-| Hành vi | Chi tiết |
+| File | Trách nhiệm |
 |---|---|
-| Ping | Mỗi 30 giây gửi `{"action": "ping"}`. Server đóng kết nối nếu 90 giây không nhận gì |
-| Nối lại | Chờ 1 s, tăng dần ×1,6, tối đa 15 s |
-| Đăng ký lại phòng | Kết nối lại xong tự `subscribe` lại phòng đang mở |
-| Mã đóng `4001` | Token bị từ chối → đăng xuất, không nối lại |
-| Mã đóng `4002` | Server cắt vì im lặng quá lâu → nối lại ngay |
-| Thất bại liên tiếp | Chưa từng kết nối được mà thất bại 4 lần → coi như hết phiên |
-| Chấm trạng thái | Xanh: đã nối; vàng: đang nối lại; đỏ: mất kết nối |
+| [api.js](../frontend/js/api.js) | REST, token/session, refresh và download có xác thực |
+| [ui.js](../frontend/js/ui.js) | Escape HTML, avatar, thời gian, toast/modal/theme |
+| [ws.js](../frontend/js/ws.js) | Kết nối, heartbeat, reconnect, subscribe, event dispatch |
+| [profile.js](../frontend/js/profile.js) | Hồ sơ/avatar |
+| [rooms.js](../frontend/js/rooms.js) | Danh sách/tìm/join phòng, thành viên, lời mời và cấu hình phòng |
+| [messages.js](../frontend/js/messages.js) | Render/gửi/edit/delete/pin/reaction, attachment và typing |
+| [group-sfu.js](../frontend/js/group-sfu.js) | Transport media GROUP bằng LiveKit |
+| [call.js](../frontend/js/call.js) | UI/lifecycle, DIRECT PeerConnection và tích hợp GROUP transport |
+| [app.js](../frontend/js/app.js) | Khởi động, login, handlers phòng/message/profile và service status |
 
-Gần như mọi bộ xử lý sự kiện được đăng ký trong `app.js` (phòng, tin nhắn, đang gõ, hồ sơ,
-lời mời) và `call.js` (cuộc gọi). Danh sách đầy đủ: [08](08-websocket-realtime.md#sự-kiện).
+Không ghi số dòng ước lượng như đặc điểm cố định vì file tiếp tục thay đổi.
 
-## Các luồng giao diện chính
+## State
 
-**Mở app:** có token trong `localStorage` → vào màn chat → `realtime.connect()` →
-`loadRooms()` → nạp lời mời đang chờ.
+| State | Vai trò |
+|---|---|
+| `currentRoom`, `roomsCache`, `membersCache` | Phòng hiện tại và dữ liệu sidebar/thành viên |
+| `messagesCache`, `pinnedMessagesCache`, `pendingFile` | Lịch sử đang hiển thị và file chuẩn bị gửi |
+| `roomInvites` | Lời mời đang chờ ở frontend |
+| `realtime.subscribedRoom` | Phòng được tự subscribe lại khi reconnect |
+| `callUI.peers` | PeerConnection của DIRECT |
+| `callUI.sfu`, các generation/state flag | Transport GROUP, tránh callback cũ tác động cuộc gọi mới |
+| `localStorage` | Access/refresh token, current user và theme theo helper tương ứng |
 
-**Tìm và tham gia phòng** (`rooms.js`): gõ vào ô tìm kiếm → lọc tại chỗ danh sách phòng đã
-tham gia, đồng thời sau 300 ms gọi song song `GET /rooms/search` và `GET /users/search` → hiện
-hai mục "Phòng công khai" và "Người dùng" → bấm phòng → `POST /rooms/{id}/join` → nạp lại
-danh sách → mở phòng.
+## REST và phiên đăng nhập
 
-**Chọn phòng** (`selectRoom`): hủy đăng ký phòng cũ → `subscribe` phòng mới → nạp tin nhắn,
-tin ghim, thành viên, cuộc gọi nhóm đang diễn ra.
+Ngoài cổng 3000, frontend dùng same origin `/api` và `/ws`. Khi chạy cổng 3000, helper dùng HTTP backend port 8000. Nhánh legacy này không tự giải quyết secure context khi truy cập qua IP.
 
-**Bị xóa khỏi phòng đang mở:** nhận `room.member_left` với `user_id` của mình → báo "Bạn đã
-bị xóa khỏi phòng này" → `resetChatArea()` (hủy đăng ký kênh) → nạp lại danh sách phòng.
+`api.request()` thêm Bearer token, tự đặt JSON Content-Type nếu không phải FormData. Gặp 401, helper thử refresh rồi gọi lại request một lần; không refresh được thì phát `session-expired`. Mỗi request có nhánh refresh riêng; chưa có cơ chế hợp nhất mọi refresh đồng thời thành một promise chung.
 
-## Bảo mật phía client
+503 có code Bulkhead không bị coi là dependency outage để refresh service status như các 503 khác. UI lỗi thường hiển thị `detail`; không có hàng đợi retry upload vô hạn hoặc tự nhận rằng Retry-After nghĩa là request đã được nhận.
 
-- **Mọi dữ liệu do người dùng nhập** phải qua `escapeHtml()` trước khi ghép vào HTML. Trước
-  đây tin nhắn chèn thẳng bằng `innerHTML`, nên gửi `<img src=x onerror=...>` là chạy được
-  mã trên máy người khác.
-- Tệp đính kèm cần token để tải, nên ảnh trong tin nhắn được tải bằng `fetch` có header rồi
-  hiển thị qua `blob:` URL, không đặt thẳng vào `<img src>`.
-- Ảnh đại diện thì ngược lại: là đường dẫn công khai (chỉ GET) để dùng được trong `<img>`.
-- Token nằm trong `localStorage`, nên đọc được bằng JavaScript — chống XSS là lớp bảo vệ
-  quan trọng nhất cho token.
+## Realtime và chat UI
+
+`realtime.on(event, handler)` đăng ký handler; `ws.js` parse envelope và dispatch. Heartbeat 30 giây, server idle timeout mặc định 90 giây. Reconnect có backoff, tự subscribe phòng hiện tại; không replay event từ Redis.
+
+Chọn phòng hủy theo dõi phòng cũ, theo dõi phòng mới và nạp các dữ liệu hiển thị. Gửi text chờ API thành công rồi thường dựa vào `message.created` để render; nếu socket không kết nối thì nạp lại lịch sử. Client bỏ tin trùng theo ID. HTTP 202 queue chưa có nội dung tin hoàn chỉnh.
+
+Hiện trạng giao diện cần phân biệt với backend:
+
+- Backend nhận reply ID; composer chưa có luồng reply hoàn chỉnh.
+- API lịch sử có limit/offset; UI chưa có phân trang cuộn lên đầy đủ.
+- `forwarded_from_id` chưa thành tính năng forwarding.
+- Backend có thể phát `message.failed` từ consumer; `app.js` hiện chưa có handler tương ứng để hiển thị đầy đủ trạng thái job lỗi.
+- Online backend là process-local; đừng dùng chấm online để xác nhận media SFU.
+
+## Media
+
+DIRECT dùng PeerConnection trong `call.js`, `ICE_SERVERS` và tùy chọn `?relay=1`. GROUP dùng SDK Room qua `GroupSfuTransport`; `adaptiveStream`, `dynacast`, simulcast video và attach/detach track. Tham số relay của DIRECT không tự ép GROUP dùng TURN.
+
+Autoplay audio có thể bị browser chặn; transport có callback báo audio blocked. Chỉ kết nối signaling hoặc render tile không đủ chứng minh đang phát/nhận media.
+
+## Hiển thị và bảo mật
+
+`escapeHtml()` được dùng ở các đường render dữ liệu, nhưng không thay thế việc rà soát từng chỗ ghép HTML/URL. Attachment được fetch có token rồi dùng Blob URL; avatar GET công khai. Token trong localStorage đọc được bởi JavaScript, nên lỗi XSS có thể ảnh hưởng phiên. Không đưa service-role/API secret vào frontend.
+
+Xem [WebSocket](08-websocket-realtime.md), [chat](09-chat-features.md), [cuộc gọi](10-call-features.md).

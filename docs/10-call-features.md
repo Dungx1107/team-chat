@@ -1,114 +1,106 @@
-# 10. Tính năng gọi
+# 10. Cuộc gọi DIRECT và GROUP
 
-## Ý tưởng chính: tách hai mặt phẳng
+DIRECT 1–1 giữ WebRTC P2P; GROUP dùng LiveKit SFU. Backend giữ quyền, admission và vòng đời; không forward audio/video. LiveKit self-hosted hoặc Cloud được chọn bằng cấu hình, không đổi luồng frontend/backend nghiệp vụ.
 
-Một cuộc gọi có hai loại dữ liệu rất khác nhau, nên chúng đi hai đường khác nhau:
+## Thành phần và kênh
 
-| Mặt phẳng | Gồm | Đi qua | Ai xử lý |
-|---|---|---|---|
-| **Điều khiển** (signaling) | Ai gọi ai, nhấc máy, dập máy, ai vào nhóm; offer/answer/ICE | REST + WebSocket qua backend | `CallService`, `Call` |
-| **Media** | Âm thanh, hình ảnh | **Thẳng giữa hai trình duyệt** (hoặc qua TURN) | WebRTC của trình duyệt, `call.js` |
-
-Backend **không bao giờ thấy** âm thanh hay hình ảnh. Kể cả khi đi qua TURN, TURN cũng chỉ
-chuyển tiếp gói đã mã hóa (DTLS-SRTP), không giải mã được.
+| Phần | Nguồn / trách nhiệm |
+|---|---|
+| Call API | [calls.py](../backend/app/api/routers/calls.py) |
+| Nghiệp vụ | [call_service.py](../backend/app/services/call_service.py), [Call entity](../backend/app/domain/models/call.py) |
+| Persistence | [call_repo.py](../backend/app/repositories/call_repo.py) |
+| GROUP orchestration | [group_media_service.py](../backend/app/services/group_media_service.py) |
+| LiveKit adapter | [livekit_gateway.py](../backend/app/infra/media/livekit_gateway.py) |
+| Đối soát | [reconciler.py](../backend/app/infra/media/reconciler.py) |
+| Frontend | [call.js](../frontend/js/call.js), [group-sfu.js](../frontend/js/group-sfu.js) |
 
 ```mermaid
 flowchart LR
-    A[Trình duyệt A]
-    B[Trình duyệt B]
-    S[Backend<br/>CallService]
-    T[TURN<br/>khi cần]
-    A <-->|REST + WebSocket<br/>điều khiển, offer/answer/ICE| S
-    B <-->|REST + WebSocket| S
-    A <==>|WebRTC media<br/>trực tiếp| B
-    A -.->|hoặc qua| T
-    T -.-> B
+    A[Browser A] <-->|REST lifecycle và WS event| B[Backend]
+    C[Browser B] <-->|REST lifecycle và WS event| B
+    A <-->|DIRECT: P2P hoặc TURN| C
+    B <-->|GROUP Room API| L[LiveKit SFU]
+    A <-->|GROUP SDK / media| L
+    C <-->|GROUP SDK / media| L
 ```
+
+SFU không trộn video thành một composite như MCU; nó chuyển tiếp track. Simulcast có thể publish nhiều lớp chất lượng, nên không mô tả tuyệt đối một publisher chỉ gửi một layer/packet stream. Điểm thay đổi là client không phải nhân bản media tới N−1 peer như mesh nhóm.
 
 ## Hai chế độ
 
-| | 1-1 (`DIRECT`) | Nhóm (`GROUP`) |
+| Thuộc tính | DIRECT | GROUP |
 |---|---|---|
-| Bắt đầu | Bấm gọi trên một thành viên đang online | Bấm gọi nhóm ở đầu phòng |
-| Đổ chuông | Có, 30 giây | Không — cuộc gọi mở ngay, ai muốn thì vào |
-| Trạng thái ban đầu | `RINGING` | `ACTIVE` |
-| Người tham gia | Đúng 2 | Tối đa **6** |
-| Kết thúc khi | Một bên dập máy | Người **cuối cùng** rời đi |
-| Điều kiện | Cả hai cùng phòng; không ai đang bận cuộc gọi khác | Là thành viên phòng; không đang bận cuộc gọi khác |
+| Bắt đầu | Gọi một người trong phòng | Tạo/tham gia cuộc nhóm trong phòng |
+| Call ban đầu | RINGING | ACTIVE |
+| Đổ chuông | 30 giây theo config/frontend | Không có bước nhận chuông như DIRECT |
+| Media | PeerConnection + ICE_SERVERS | LiveKit SDK |
+| Giới hạn nhóm | Không áp dụng | 0 bỏ trần ứng dụng; số dương đặt trần |
+| Media confirmation | Kết nối peer browser | Snapshot participant LiveKit ACTIVE |
 
-Cả hai đều có loại `AUDIO` (chỉ micro) hoặc `VIDEO`. Không mở được camera thì tự chuyển sang
-chỉ micro.
+CallService kiểm tra quyền và người đang bận. Không dùng online chat làm bằng chứng JOINED media. `GET /api/calls/config` cung cấp ICE, ring timeout, max participant, group transport/availability theo cấu hình/guard.
 
-**Mỗi người tối đa một cuộc gọi đang mở tại một thời điểm.** Gọi người đang bận trả `409`.
-
-## Máy trạng thái
-
-Toàn bộ luật chuyển trạng thái nằm trong thực thể `Call` (`domain/models/call.py`). Service
-chỉ gọi phương thức; gọi sai thời điểm thì thực thể từ chối.
+## Máy trạng thái call
 
 ```mermaid
 stateDiagram-v2
-    [*] --> RINGING: 1-1 — start_call
-    [*] --> ACTIVE: nhóm — start_group_call
-    RINGING --> ACTIVE: accept (người được gọi)
-    RINGING --> REJECTED: decline (người được gọi)
-    RINGING --> CANCELED: end (người gọi dập máy)
-    RINGING --> MISSED: end(missed=true) — hết 30 giây
-    ACTIVE --> ENDED: end (1-1) / người cuối leave (nhóm)
-    REJECTED --> [*]
-    CANCELED --> [*]
-    MISSED --> [*]
-    ENDED --> [*]
+    [*] --> RINGING: DIRECT
+    [*] --> ACTIVE: GROUP
+    RINGING --> ACTIVE: accept
+    RINGING --> REJECTED: decline
+    RINGING --> CANCELED: cancel
+    RINGING --> MISSED: missed
+    ACTIVE --> ENDED: kết thúc theo luật call
 ```
 
-| Phương thức | Chỉ hợp lệ khi | Từ chối nếu |
-|---|---|---|
-| `accept(user)` | `RINGING` | Người gọi tự nhận; người lạ nhận |
-| `decline(user)` | `RINGING` | Người gọi tự từ chối |
-| `end(user, missed)` | Đang mở | Người không trong cuộc gọi |
-| `join(user)` | Nhóm, `ACTIVE` | Đã đủ 6 người; không phải cuộc gọi nhóm |
-| `leave(user)` | Đang trong cuộc gọi | — |
+DIRECT timeout 30 giây do frontend dùng config và gọi end/missed; chưa có scheduler DIRECT độc lập. GROUP có deadline participant và reconciler riêng.
 
-Mỗi người tham gia có trạng thái riêng (`CallParticipant`):
+## Participant GROUP và admission
 
-```
-INVITED ──accept──► JOINED ──leave──► LEFT
-   │                                    ▲
-   └──decline──► DECLINED       join lại (nhóm)
-```
+| Trạng thái | Ý nghĩa |
+|---|---|
+| CONNECTING | Đã được giữ admission, đang chờ media |
+| JOINED | Backend đã xác nhận media session theo snapshot |
+| RECONNECTING | Mất media, còn trong thời gian reconnect |
+| LEFT | Đã rời hoặc hết điều kiện/deadline |
+| INVITED / DECLINED | Trạng thái domain phục vụ các luồng cuộc gọi, đặc biệt DIRECT |
 
-Người từng rời cuộc gọi nhóm có thể vào lại; dòng `call_participants` cũ được dùng lại.
+`is_active()` bao gồm các trạng thái giữ chỗ theo domain; `active_participant_ids()` chỉ trả JOINED. `connection_deadline` quản lý admission/reconnect; `session_id` lưu SID media. Có thể tái sử dụng participant record khi user vào lại theo luật call. GROUP answered_at có thể được xác lập khi xác nhận media, không luôn bằng created_at.
 
-Mốc thời gian: `created_at` (bắt đầu), `answered_at` (nhấc máy — nhóm thì bằng lúc bắt đầu),
-`ended_at`. Thời lượng = `ended_at − answered_at`.
+## Luồng DIRECT
 
-## Luồng gọi 1-1
+1. POST calls → kiểm tra phòng/hai bên → lưu RINGING → event incoming.
+2. Người nhận accept → ACTIVE → event accepted.
+3. Offer/answer/ICE qua WebSocket action `call.signal`, service xác minh sender/receiver/call.
+4. Browser trao đổi media trực tiếp hoặc qua TURN.
+5. End/decline/missed cập nhật DB và phát event.
 
-```mermaid
-sequenceDiagram
-    participant A as Caller browser
-    participant API as calls.py/CallService
-    participant DB as Supabase PostgreSQL
-    participant WS as ConnectionManager
-    participant B as Callee browser
-    A->>API: POST /api/calls
-    API->>DB: create RINGING call
-    API->>WS: call.incoming
-    WS-->>B: call.incoming
-    B->>API: accept
-    API->>DB: ACTIVE
-    API->>WS: call.accepted
-    A->>WS: call.signal offer/ICE
-    WS-->>B: call.signal
-    B->>WS: call.signal answer/ICE
-    WS-->>A: call.signal
-    A<<->>B: WebRTC media peer-to-peer
-```
+`?relay=1` đặt relay policy trên PeerConnection DIRECT. Nó không tự cấu hình/ép TURN của LiveKit GROUP.
 
-Group call dùng `POST /api/calls/group`, `call.room_started/updated/ended` và participant events. `GET /api/calls/config` cung cấp cấu hình để frontend khởi tạo peer connection. Route room active call giúp UI hiển thị call đang chạy.
+## Luồng GROUP và token
 
-Khi camera hoặc micro bị tắt, browser vẫn giữ media track nhưng frontend gửi trạng thái qua signaling để participant khác hiển thị avatar hoặc biểu tượng micro tắt. Query `?relay=1` chỉ có hiệu lực trong phiên trang hiện tại, không lưu vào `localStorage`; bỏ query để quay lại kết nối trực tiếp khi có thể.
+1. Tạo/join GROUP, ghi admission.
+2. POST sfu-session → kiểm tra quyền trước I/O.
+3. Gateway đảm bảo room, kiểm tra lại admission sau I/O.
+4. Cấp token gắn identity `user-{id}` và room `LIVEKIT_ROOM_PREFIX + call_id`.
+5. Browser kết nối server URL public, publish/subscribe track.
+6. Sync/reconciler cập nhật participant và cleanup.
 
-## Traceability
+Token mặc định 120 giây, cho room cụ thể, publish/subscribe media và không cấp publish data theo grant hiện tại. SFU session response có `Cache-Control: no-store`. Token TTL là hạn admission/token, không phải mọi cuộc gọi tự kết thúc sau 120 giây.
 
-`call.js` -> `api.js`/`ws.js` -> `routers/calls.py` và `routers/ws.py` -> `services/call_service.py` -> `repositories/call_repo.py` -> `CallModel`/`CallParticipantModel`.
+Frontend bật adaptiveStream/dynacast và simulcast video; track attach/detach theo phần tử DOM. SDK có handling reconnect/audio autoplay. Cấu hình tối ưu này không tự chứng minh một mức tải nếu chưa có kết quả đo tương ứng.
+
+## Webhook và reconciler
+
+Webhook POST `/api/calls/livekit/webhook` miễn JWT ứng dụng nhưng verify LiveKit token/hash raw body, chặn body quá 256 KiB, ẩn khỏi OpenAPI. Sau xác minh nó đọc snapshot để sync, không áp thẳng delta cũ lên phiên mới.
+
+Receiver có trong mã; sender webhook chưa được khai báo trong LiveKit YAML self-hosted hiện tại. Không vẽ webhook như kênh bắt buộc đã bật sẵn. Nếu cấu hình sender ngoài hệ thống, endpoint còn cần truy cập được từ LiveKit.
+
+Reconciler chạy trong mỗi API worker khi đủ config. Mỗi vòng đọc GROUP ACTIVE/cleanup pending, sync có giới hạn đồng thời 4, rồi nghỉ mặc định 10 giây. Đây không phải lịch chính xác mỗi 10 giây. Nó xác nhận membership, deadline và snapshot ACTIVE; loại participant không còn được phép và xóa room khi call kết thúc. Cleanup pending lưu trong DB để thử lại sau lỗi.
+
+## Deployment và mạng
+
+Self-hosted YAML một node: signaling/API 7880, RTC TCP 7881, UDP 7882; IP công bố cần tới được từ browser. Cloud dùng URL/key/secret Cloud; backend API URL có thể khác URL public. Không có failover tự động giữa hai deployment.
+
+HTTP tunnel chỉ giúp web/signaling, không mở UDP media. DIRECT dùng ICE_SERVERS; GROUP cần ICE/TURN/media riêng của deployment LiveKit. Chi tiết mạng tại [16](16-goi-xuyen-mang-lam-may-chu.md), thao tác tại [RUN_GUIDE](../RUN_GUIDE.md).
+
+Kết quả SFU trong project: [report_summary.md](../benchmark/experiments/05_group_sfu/report_summary.md). Không coi đây là phép đo lại cho mọi môi trường hoặc kết quả mới của lần cập nhật tài liệu.

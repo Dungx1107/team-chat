@@ -19,7 +19,7 @@ DOWNLOAD_PATH = re.compile(r"^/api/attachments/\d+/?$")
 
 class FileBulkheadMiddleware:
     def __init__(self, app: ASGIApp, enabled: bool = True,
-                 max_concurrent: int = 8, retry_after_seconds: int = 1):
+                 max_concurrent: int = 16, retry_after_seconds: int = 1):
         if max_concurrent < 1 or retry_after_seconds < 1:
             raise ValueError("File Bulkhead cần giới hạn và Retry-After lớn hơn 0")
         self.app = app
