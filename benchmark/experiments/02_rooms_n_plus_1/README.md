@@ -1,4 +1,4 @@
-# 04 — Bỏ N+1 ở danh sách phòng
+# 02 — Bỏ N+1 ở danh sách phòng
 
 ## Cải tiến
 
@@ -17,7 +17,7 @@ nhau đúng một thay đổi: cùng DB, cùng dữ liệu, cùng máy.
 
 ## Dữ liệu
 
-Chạy trong môi trường đo ([`../../BENCHMARK_GUIDE.md`](../../BENCHMARK_GUIDE.md)). Sau seed chung,
+Chạy trong môi trường đo ([RUN_GUIDE — Benchmark](../../../RUN_GUIDE.md#benchmark)). Sau seed chung,
 `seed_rooms.py` thêm 4 user, mỗi user tham gia **10 / 50 / 100 / 200 phòng**. Mỗi phòng có
 5 thành viên và 20 tin. Token ghi ra `data/tokens_rooms.csv`.
 
@@ -34,9 +34,9 @@ SQLAlchemy, kiểm tra hai cách trả kết quả **giống hệt nhau**, đo t
 ```bash
 B="docker compose -f docker-compose.bench.yml run --rm backend"
 $B python /benchmark/shared/seed_data.py
-$B python /benchmark/experiments/04_rooms_n_plus_1/seed_rooms.py
-$B python /benchmark/experiments/04_rooms_n_plus_1/measure_queries.py
-$B sh -c "BENCH_RTT_MS=30 BENCH_REPEATS=5 python /benchmark/experiments/04_rooms_n_plus_1/measure_queries.py"
+$B python /benchmark/experiments/02_rooms_n_plus_1/seed_rooms.py
+$B python /benchmark/experiments/02_rooms_n_plus_1/measure_queries.py
+$B sh -c "BENCH_RTT_MS=30 BENCH_REPEATS=5 python /benchmark/experiments/02_rooms_n_plus_1/measure_queries.py"
 ```
 
 Kết quả: `results/queries_rtt0ms.json`, `results/queries_rtt30ms.json`.
@@ -49,11 +49,11 @@ Dùng dữ liệu chung (mỗi user 10 phòng) và thang 50 → 2000 người d�
 ```bash
 git checkout f406d76 -- backend/app/api/routers/rooms.py
 docker compose -f docker-compose.bench.yml restart backend
-python benchmark/run_load.py --scenario rooms --out benchmark/experiments/04_rooms_n_plus_1/results/before.json
+python benchmark/run_load.py --scenario rooms --out benchmark/experiments/02_rooms_n_plus_1/results/before.json
 
 git checkout HEAD -- backend/app/api/routers/rooms.py
 docker compose -f docker-compose.bench.yml restart backend
-python benchmark/run_load.py --scenario rooms --out benchmark/experiments/04_rooms_n_plus_1/results/after.json
+python benchmark/run_load.py --scenario rooms --out benchmark/experiments/02_rooms_n_plus_1/results/after.json
 ```
 
 Kịch bản chỉ đọc nên không cần seed lại giữa hai lần.

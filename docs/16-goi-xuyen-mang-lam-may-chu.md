@@ -1,191 +1,74 @@
-# Hướng dẫn gọi xuyên mạng bằng máy cá nhân làm máy chủ
+# 16. Truy cập khác mạng và máy cá nhân làm host
 
-Tài liệu này hướng dẫn chạy Team Chat trên máy của bạn, sau đó cho người khác
-truy cập từ mạng Wi-Fi/4G khác và thực hiện cuộc gọi thoại/video.
+Máy cá nhân có thể host Nginx/backend/Redis và SFU self-hosted theo Compose, trong khi DB/Storage ứng dụng ở Supabase. Khả năng chat/gọi từ thiết bị khác phụ thuộc từng đường kết nối, không chỉ việc container đã chạy.
 
-## 1. Mô hình hoạt động
+Các bước cài đặt và lệnh override ở [RUN_GUIDE — LAN/Internet](../RUN_GUIDE.md#7-truy-cập-qua-lan-hoặc-internet). Tài liệu này tập trung giải thích topology và điều kiện thực tế, không lặp lại bộ lệnh cài đặt.
 
-Máy của bạn chạy các thành phần sau:
+## Ba đường phải kiểm tra
 
-- **Team Chat + Nginx**: phục vụ giao diện, API và WebSocket signaling.
-- **Cloudflare Tunnel**: tạo một địa chỉ HTTPS công khai trỏ về máy của bạn.
-- **TURN server** (khuyến nghị): chuyển tiếp media WebRTC khi hai người dùng ở
-  sau NAT nghiêm ngặt, mạng trường học hoặc mạng công ty.
+| Đường | Endpoint / yêu cầu |
+|---|---|
+| Web và nghiệp vụ | Browser tới HTTPS Nginx, API và WebSocket cùng origin |
+| DIRECT | Hai browser thiết lập WebRTC qua ICE_SERVERS, P2P hoặc TURN |
+| GROUP | Browser tới URL signaling/media LiveKit; backend tới Room API |
 
-Cloudflare Tunnel chỉ chuyển tiếp website, API và WebSocket. Nó **không tự
-chuyển tiếp media WebRTC**. Vì vậy website có thể mở được nhưng cuộc gọi vẫn
-“đang kết nối” nếu không có TURN.
-
-## 2. Yêu cầu
-
-Trên máy làm máy chủ:
-
-- Docker Desktop đang chạy.
-- Mã nguồn Team Chat và file `.env` đã được cấu hình.
-- Kết nối Internet ổn định.
-- Cài `cloudflared` theo hướng dẫn chính thức:
-  [Cloudflare Tunnel documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
-
-Trên máy người gọi:
-
-- Trình duyệt hiện đại có hỗ trợ WebRTC.
-- Cho phép trình duyệt dùng microphone và camera.
-- Có thể truy cập địa chỉ HTTPS do Cloudflare cung cấp.
-
-Không cần mở port 80/443 trên router khi dùng Quick Tunnel. Cloudflared tạo
-kết nối outbound từ máy chủ đến Cloudflare.
-
-## 3. Khởi động Team Chat trên máy chủ
-
-Mở Terminal/PowerShell tại thư mục dự án:
-
-```bash
-cd <thu-muc-team-chat>
-docker compose up -d --build
-docker compose ps
+```mermaid
+flowchart LR
+    C[Browser từ mạng khác] <-->|HTTPS / WSS| I[Ingress public hoặc HTTP tunnel]
+    I <--> N[Nginx trên máy host]
+    N <--> A[Backend]
+    A <--> D[(Supabase)]
+    A <-->|Room API| L[LiveKit self-hosted hoặc Cloud]
+    C <-->|GROUP media| L
+    C <-->|DIRECT media, P2P/TURN| P[Browser đối tác]
 ```
 
-Các service `backend` và `web` phải ở trạng thái đang chạy. Nếu đây là
-lần đầu chạy dự án, hãy tạo dữ liệu mẫu theo [RUN_GUIDE.md](../RUN_GUIDE.md).
+Web truy cập được không chứng minh media truy cập được. Room API backend thành công cũng chưa xác nhận ICE từ browser đã tới node.
 
-Kiểm tra đường dẫn nội bộ trước khi tạo tunnel:
+## Cùng máy, LAN và Internet
 
-```bash
-curl http://localhost:8080/health
-```
+| Môi trường | Điều kiện |
+|---|---|
+| Browser cùng host | URL localhost có thể dùng; self-hosted loopback dành trường hợp này |
+| LAN | URL web/IP node phải là IP máy host tới được; firewall/cert/secure context đúng |
+| Internet | Ingress HTTPS public; GROUP SFU có đường media public phù hợp; DIRECT có ICE/P2P/TURN theo mạng |
 
-Nếu lệnh trả về lỗi, xem log:
+`localhost` trên điện thoại là điện thoại, không phải host. Cùng Wi-Fi vẫn có thể bị client isolation hoặc firewall. Config self-hosted YAML hiện không tự giải quyết NAT public; LIVEKIT_NODE_IP phải được chọn theo mạng thật.
 
-```bash
-docker compose logs --tail=100 web backend
-```
+## Tunnel HTTP
 
-Port `8080` là port nội bộ dành cho tunnel và chỉ bind trên `127.0.0.1`.
-Không đổi tunnel sang port database hoặc port backend `8000`.
+Nginx listener 8080 tồn tại nhưng Compose chưa publish port. TUNNEL_PORT trong file mẫu chưa có wiring. RUN_GUIDE cung cấp override bind 127.0.0.1:8080:8080; chỉ sau đó tunnel mới có origin HTTP trên host.
 
-## 4. Tạo địa chỉ truy cập từ Internet
+HTTP tunnel phục vụ frontend/REST/WS và có thể signaling HTTP/WSS phù hợp, không tự chuyển tiếp UDP 7882. Không gửi localhost/127.0.0.1 làm URL cho người ở mạng khác. Domain public của web và URL LiveKit có thể khác nhau.
 
-Giữ Docker đang chạy, sau đó mở **Terminal thứ hai**:
+Nếu dùng Google login, origin public phải khớp OAuth client; token/credentials backend vẫn giữ riêng, không phát API secret cùng URL chia sẻ.
 
-```bash
-cloudflared tunnel --url http://localhost:8080
-```
+## DIRECT và TURN
 
-Trong output sẽ có một URL dạng:
+ICE_SERVERS được parser backend trả về cho DIRECT. Nếu không nối P2P được thì cần TURN có địa chỉ/credential truy cập được. Có STUN không bảo đảm mọi NAT cho nối trực tiếp; có response từ script TURN cũng chưa chứng minh cuộc gọi hoạt động.
 
-```text
-https://ten-ngau-nhien.trycloudflare.com
-```
+`?relay=1` ép policy trên PeerConnection DIRECT. Không dùng thành công ở DIRECT để kết luận GROUP LiveKit đã có TURN/ICE đúng. Compose không có coturn; tự host TURN là hạ tầng riêng cần cấu hình riêng, không bật được chỉ bằng profile `turn` trong repo này.
 
-Giữ cửa sổ này mở trong suốt thời gian demo. Nếu đóng tiến trình
-`cloudflared`, địa chỉ sẽ ngừng hoạt động.
+## GROUP self-hosted hoặc Cloud
 
-Trên máy người dùng, mở chính xác URL `https://...trycloudflare.com` đó. Không
-dùng `https://localhost`, `http://localhost:8080` hoặc địa chỉ `127.0.0.1` vì
-những địa chỉ này trỏ về máy của người dùng, không phải máy chủ.
+Self-hosted hiện có RTC TCP 7881 và UDP 7882; các cổng cần tới được theo topology, ngoài URL signaling. Backend API URL nội bộ `http://livekit:7880` không phải URL browser.
 
-Đăng nhập bằng tài khoản đã có, vào cùng một phòng chat rồi bắt đầu cuộc gọi.
-Nếu dùng Google Login, origin mới phải được thêm vào **Authorized JavaScript
-origins** của Google OAuth Client. Quick Tunnel tạo URL mới mỗi lần chạy nên
-đây là hạn chế của cách dùng tạm thời.
+Cloud giảm phần vận hành node/media tự host, nhưng frontend/backend vẫn phải có ingress public và kết nối dịch vụ. Chuyển deployment bằng `.env`, không có auto failover và không bảo đảm giữ cuộc gọi đang chạy qua lần đổi server.
 
-## 5. Cấu hình TURN để gọi ổn định qua Internet
+Receiver webhook cần LiveKit gọi được endpoint backend nếu bật sender. YAML hiện chưa khai báo sender; reconciler chạy định kỳ trong API worker để đối soát. Không mở thêm kênh chỉ vì thấy webhook handler trong source.
 
-### Cách khuyến nghị: dùng TURN bên ngoài
+## Chẩn đoán theo lớp
 
-Đăng ký một nhà cung cấp TURN, sau đó mở `.env` trên máy chủ và đặt
-`ICE_SERVERS` trên **một dòng**, thay placeholder bằng thông tin thật của bạn:
+| Triệu chứng | Lớp cần xem trước |
+|---|---|
+| Không mở được web | Ingress/tunnel, mapping host, HTTPS, firewall |
+| Web mở nhưng API lỗi | Backend/DB/auth, health snapshot |
+| WS không mở hoặc không nhận event | Upgrade proxy, token, subscribe, Redis listener |
+| DIRECT có chuông nhưng không media | Quyền mic/camera và ICE/TURN |
+| GROUP có room/session nhưng không media | URL public, node IP, ICE/RTC ports, browser SDK |
+| Chỉ thiết bị khác lỗi | Loopback/IP sai, cert, isolation/firewall |
+| Hết cuộc gọi nhưng participant còn | Admission deadline/reconciler/cleanup pending và LiveKit API |
 
-```ini
-ICE_SERVERS=[{"urls":"stun:stun.relay.metered.ca:80"},{"urls":"turn:global.relay.metered.ca:80","username":"<TURN_USERNAME>","credential":"<TURN_PASSWORD>"},{"urls":"turn:global.relay.metered.ca:443","username":"<TURN_USERNAME>","credential":"<TURN_PASSWORD>"},{"urls":"turns:global.relay.metered.ca:443?transport=tcp","username":"<TURN_USERNAME>","credential":"<TURN_PASSWORD>"}]
-```
+Kiểm tra thực bằng ít nhất hai thiết bị/mạng mục tiêu, âm thanh/hình ảnh hai chiều và rời/reconnect. Health HTTP hoặc trạng thái JOINING trên UI chưa đủ. Không có phép thử xuyên mạng mới được thực hiện chỉ bằng việc cập nhật tài liệu này.
 
-Không đưa username/password TURN thật vào Git, ảnh chụp màn hình hoặc tài liệu
-chia sẻ. Sau khi sửa `.env`, khởi động lại backend:
-
-```bash
-docker compose up -d --build backend
-docker compose exec backend python check_turn.py
-```
-
-Kết quả cần cho thấy TURN phản hồi bình thường. Nếu dùng `turns:` qua TLS,
-script có thể ghi chú rằng chưa kiểm tra được TLS; hãy kiểm tra bằng một cuộc
-gọi thật.
-
-### Cách tự host TURN trên chính máy chủ
-
-Compose có sẵn service coturn tùy chọn. Cách này chỉ phù hợp khi bạn kiểm soát
-router và firewall:
-
-1. Xác định IP LAN của máy chủ, ví dụ `192.168.1.10`.
-2. Đặt trong `.env`:
-
-   ```ini
-   TURN_EXTERNAL_IP=192.168.1.10
-   TURN_USER=ten-nguoi-dung
-   TURN_PASSWORD=mat-khau-dai-va-ngau-nhien
-   ```
-
-3. Trên router, chuyển tiếp đến máy chủ:
-   - UDP/TCP `3478`
-   - UDP `50000-50010`
-4. Mở các cổng tương ứng trong firewall của máy chủ.
-5. Khởi động TURN:
-
-   ```bash
-   docker compose --profile turn up -d
-   ```
-
-`TURN_EXTERNAL_IP` phải là địa chỉ có thể được máy khách bên ngoài truy cập.
-Không dùng `127.0.0.1`, `localhost` hoặc chỉ dùng IP LAN nếu người gọi đang ở
-ngoài router. Khi tự host TURN qua Internet, cần dùng IP public hoặc DNS trỏ
-đến IP public và cấu hình ICE server tương ứng.
-
-## 6. Kiểm thử đường truyền WebRTC
-
-Mở URL công khai, đăng nhập trên hai thiết bị thuộc hai mạng khác nhau, rồi
-thử cuộc gọi. Có thể ép trình duyệt chỉ dùng TURN bằng cách thêm `?relay=1`
-vào URL:
-
-```text
-https://ten-ngau-nhien.trycloudflare.com/?relay=1
-```
-
-- Gọi được với `?relay=1`: TURN hoạt động.
-- Chỉ gọi được khi bỏ `?relay=1`: kết nối trực tiếp hoạt động, nhưng TURN có
-  thể chưa đúng hoặc chưa cần dùng.
-- Không gọi được ở cả hai chế độ: kiểm tra quyền camera/microphone, WebSocket,
-  log backend và cấu hình ICE server.
-
-Chế độ `?relay=1` làm tăng độ trễ và tiêu tốn băng thông TURN, chỉ nên dùng để
-kiểm thử hoặc khi cần buộc media đi qua relay.
-
-## 7. Xử lý sự cố nhanh
-
-| Hiện tượng | Cách kiểm tra |
-| --- | --- |
-| URL tunnel không mở | Kiểm tra `docker compose ps`, sau đó thử `curl http://localhost:8080/health`. |
-| Trang mở nhưng đăng nhập lỗi | Kiểm tra browser DevTools, `.env` và log `backend`; nếu dùng Google Login, thêm origin tunnel vào OAuth. |
-| Người kia không nhận được cuộc gọi | Không đóng `cloudflared`; kiểm tra WebSocket và dùng đúng URL `https://`. |
-| Có chuông nhưng không có tiếng/hình | Cho phép camera/micro; chạy `docker compose exec backend python check_turn.py` và thử `?relay=1`. |
-| Gọi được cùng Wi-Fi nhưng không được qua 4G | Thêm TURN công khai hoặc tự host TURN với port forwarding. |
-| Chứng chỉ bị báo không an toàn | Người dùng đang mở URL nội bộ/self-signed thay vì URL HTTPS của Cloudflare. |
-| Tunnel bị ngắt | Khởi động lại `cloudflared`; Quick Tunnel có URL tạm thời và không phù hợp chạy lâu dài. |
-
-Xem thêm:
-
-- [10-call-features.md](10-call-features.md) — kiến trúc WebRTC và giới hạn
-  gọi nhóm.
-- [12-deployment.md](12-deployment.md) — topology Docker và các port.
-- [RUN_GUIDE.md](../RUN_GUIDE.md) — cài đặt và chạy dự án lần đầu.
-
-## 8. Checklist trước khi gửi link cho người khác
-
-- [ ] `docker compose ps` cho thấy `backend`, `web` đang chạy; database truy cập được trên Supabase.
-- [ ] `curl http://localhost:8080/health` trả về thành công.
-- [ ] Tiến trình `cloudflared` vẫn đang chạy.
-- [ ] Đã gửi URL `https://...trycloudflare.com`, không gửi `localhost`.
-- [ ] Đã cấu hình TURN nếu người gọi ở mạng 4G, mạng trường học hoặc mạng
-      công ty.
-- [ ] Đã thử một cuộc gọi thật và cấp quyền camera/microphone.
-- [ ] Khi kết thúc demo, dừng tunnel bằng `Ctrl+C`.
+Xem [RUN_GUIDE](../RUN_GUIDE.md), [deployment](12-deployment.md), [cuộc gọi](10-call-features.md).

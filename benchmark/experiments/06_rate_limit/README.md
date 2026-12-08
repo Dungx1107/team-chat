@@ -46,8 +46,8 @@ flowchart TD
 | `backend/app/config.py` | Khai báo `RATE_LIMIT_MSG_PER_MINUTE=60` và `RATE_LIMIT_UPLOAD_MB_PER_5M=50.0`. |
 | `backend/app/api/middlewares/rate_limit_middleware.py` | Tầng 2: khớp route, đếm Redis/Lua, kiểm tra upload và fail-open. |
 | `backend/app/main.py` | Cấu hình `RateLimitMiddleware` cùng các giá trị từ `settings`; đặt sau xác thực ở thứ tự thực thi. |
-| `benchmark/experiments/08_rate_limit/test_rate_limit.py` | Ba kịch bản cơ bản: spam chat, upload và login qua Nginx. |
-| `benchmark/experiments/08_rate_limit/test_multiworker_limit.py` | Chín kịch bản kiểm tra đa worker, TTL, upload đồng thời, chunked và tùy chọn Redis down. |
+| `benchmark/experiments/06_rate_limit/test_rate_limit.py` | Ba kịch bản cơ bản: spam chat, upload và login qua Nginx. |
+| `benchmark/experiments/06_rate_limit/test_multiworker_limit.py` | Chín kịch bản kiểm tra đa worker, TTL, upload đồng thời, chunked và tùy chọn Redis down. |
 
 ### 2.2. Bộ đếm phân tán cho nhiều worker
 
@@ -84,17 +84,17 @@ BENCH_WORKERS=4 docker compose -f docker-compose.bench.yml up -d --build --force
 Chạy bộ đa worker với tên container theo `docker-compose.bench.yml`:
 
 ```bash
-python benchmark/experiments/08_rate_limit/test_multiworker_limit.py \
+python benchmark/experiments/06_rate_limit/test_multiworker_limit.py \
   --base-url http://localhost:8001 \
   --redis-container teamchat_bench_redis \
   --backend-container teamchat_bench_backend \
-  --out benchmark/experiments/08_rate_limit/results/multiworker_limit.json
+  --out benchmark/experiments/06_rate_limit/results/multiworker_limit.json
 ```
 
 Để chạy thêm tình huống Redis down, cần chủ động thêm `--with-redis-down`; script sẽ dừng và bật lại container Redis. Ba ca cơ bản trong `test_rate_limit.py` dùng backend tại `http://localhost:8000` và Nginx TLS tại `https://localhost`, nên phải chạy trong môi trường có các endpoint đó; bộ compose benchmark tách biệt không cung cấp Nginx.
 
 ```bash
-python benchmark/experiments/08_rate_limit/test_rate_limit.py
+python benchmark/experiments/06_rate_limit/test_rate_limit.py
 ```
 
 ### 3.2. Tổng hợp 12 kịch bản

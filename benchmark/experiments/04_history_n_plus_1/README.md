@@ -1,4 +1,4 @@
-# 06 — Bỏ N+1 khi tải lịch sử chat
+# 04 — Bỏ N+1 khi tải lịch sử chat
 
 Ngày đo: 17–18/11/2026 · Người đo: Dat · Commit cải tiến: `794b709`
 
@@ -55,7 +55,7 @@ nối khi mượn từ bể, kết thúc giao dịch).
 
 ## 4. Đo tải: phiên dùng app thật
 
-Đo cùng thí nghiệm 05 (`benchmark/experiments/05_cache_aside/results/S2_*`):
+Đo cùng thí nghiệm 03 (`benchmark/experiments/03_cache_aside/results/S2_*`):
 
 - Hệ thống sau khi merge cải tiến của Dũng: **4 worker**, bể kết nối 20 + 30 mỗi worker,
   Redis Pub/Sub. Cache tắt.
@@ -82,12 +82,12 @@ nối khi mượn từ bể, kết thúc giao dịch).
 
 - Mỗi cấu hình đo 1 lần.
 - Locust và server chạy chung một máy.
-- Độ trễ DB là giả lập; xác nhận trên Supabase thật nằm trong thí nghiệm 05 (cách B).
+- Độ trễ DB là giả lập; xác nhận trên Supabase thật nằm trong thí nghiệm 03 (cách B).
 
 ## Tệp
 
 | Tệp | Nội dung |
 |---|---|
 | `results/history_latency.jsonl` | Đo một request trước/sau |
-| `../05_cache_aside/results/S2_a_*` | Đo tải, lịch sử chat bản cũ |
-| `../05_cache_aside/results/S2_b_*` | Đo tải, lịch sử chat đã sửa |
+| `../03_cache_aside/results/S2_a_*` | Đo tải, lịch sử chat bản cũ |
+| `../03_cache_aside/results/S2_b_*` | Đo tải, lịch sử chat đã sửa |

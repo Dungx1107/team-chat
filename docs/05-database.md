@@ -1,374 +1,271 @@
-# 5. Thực thể và database
+# 5. Domain và database
 
-ORM nằm trong `backend/app/infra/db/models.py`; domain entities nằm trong `backend/app/domain/models/`. SQLAlchemy kết nối Supabase PostgreSQL qua `DATABASE_URL` và tạo bảng thiếu ở startup bằng `Base.metadata.create_all()`.
+Nguồn persistence là [models.py](../backend/app/infra/db/models.py); domain nằm trong [domain/models](../backend/app/domain/models/). Môi trường ứng dụng dùng Supabase PostgreSQL qua SQLAlchemy; benchmark mặc định dùng PostgreSQL 16 local. Không có DB local trong Compose ứng dụng.
 
-Supabase chỉ cung cấp PostgreSQL managed; schema nghiệp vụ vẫn do SQLAlchemy model của ứng dụng quản lý. Không có PostgreSQL container hoặc volume database local trong `docker-compose.yml`.
+## Domain, ORM và schema
 
-- **Thực thể domain** (`backend/app/domain/models/`) — lớp Python thuần, mang quy tắc nghiệp vụ.
-- **Bảng** (`backend/app/infra/db/models.py`) — model SQLAlchemy, mô tả cách lưu.
-
-Repository là nơi duy nhất biết cả hai và chuyển đổi qua lại. Vì sao tách: [02](02-architecture.md#một-dữ-liệu-ba-hình-dạng).
-
----
-
-## Phần A — Thực thể domain
-
-Chín thực thể, không thực thể nào import SQLAlchemy hay FastAPI.
-
-### `User` — người dùng
-
-| Thuộc tính | Kiểu | Ghi chú |
-|---|---|---|
-| `id` | int | |
-| `email`, `username` | str | Duy nhất |
-| `password_hash` | str \| None | `None` với tài khoản chỉ đăng nhập bằng Google |
-| `first_name`, `last_name` | str | |
-| `is_active` | bool | |
-| `avatar_url` | str \| None | Tên tệp đã lưu, không phải URL đầy đủ |
-| `bio`, `status` | str \| None | |
-| `created_at` | datetime | |
-
-| Hành vi | Quy tắc |
+| Dạng | Vai trò |
 |---|---|
-| `full_name` | `"{họ} {tên}"` — kiểu Việt Nam, họ trước |
-| `initials` | Chữ cái đầu, dùng làm avatar khi chưa có ảnh |
-| `update_profile()` | Họ/tên không rỗng; giới thiệu ≤ 500; trạng thái ≤ 100; chuỗi rỗng → `None` |
-| `set_avatar()`, `activate()`, `deactivate()` | |
+| Domain entity | Luật nghiệp vụ và hành vi: User, RefreshToken, Room, RoomMember, Message, Attachment, Reaction, Call, CallParticipant |
+| ORM model | Cột, relationship, index/constraint và mapping DB |
+| Pydantic schema | Contract request/response HTTP |
 
-### `RefreshToken`
+RoomRepository quản lý cả membership/ban, CallRepository quản lý cả participant. InviteRepository hiện trả RoomInviteModel, chưa có entity/domain port riêng cho lời mời. Một Message entity có thể chứa sender/attachment/reaction được ghép để render.
 
-| Thuộc tính | Ghi chú |
-|---|---|
-| `user_id`, `token_hash`, `expires_at`, `is_revoked`, `created_at` | Chỉ lưu **hash** SHA-256 của token |
-
-Hành vi: `is_expired()`, `revoke()`, `is_valid()` = chưa thu hồi và chưa hết hạn.
-
-### `Room` — phòng
-
-| Thuộc tính | Ghi chú |
-|---|---|
-| `id`, `name`, `owner_id` | |
-| `description` | Chuỗi rỗng được chuẩn hóa thành `None` |
-| `is_private` | |
-| `avatar_url` | Tên tệp đã lưu |
-| `theme_color` | Mã màu `#rrggbb` |
-| `created_at` | |
-
-Hành vi: tên không được rỗng (cả khi tạo và `rename()`); `is_owner(user_id)`.
-
-### `RoomMember` — tư cách thành viên và vai trò
-
-| Thuộc tính | Ghi chú |
-|---|---|
-| `room_id`, `user_id` | |
-| `role` | `OWNER`, `ADMIN` hoặc `MEMBER` — giá trị khác bị từ chối ngay khi tạo |
-| `nickname` | Biệt danh trong phòng này |
-| `joined_at` | |
-
-Đây là thực thể chứa **toàn bộ quy tắc phân quyền**:
-
-| Phương thức | OWNER | ADMIN | MEMBER |
-|---|:---:|:---:|:---:|
-| `rank` | 3 | 2 | 1 |
-| `can_delete_room()` | ✅ | | |
-| `can_manage_roles()` | ✅ | | |
-| `can_manage_members()` | ✅ | ✅ | |
-| `can_moderate_messages()` | ✅ | ✅ | |
-| `can_update_room()` | ✅ | ✅ | |
-| `can_send_message()` | ✅ | ✅ | ✅ |
-| `outranks(other)` | so sánh `rank` | | |
-
-### `Message` — tin nhắn
-
-| Thuộc tính | Ghi chú |
-|---|---|
-| `room_id`, `user_id`, `content` | |
-| `message_type` | `TEXT`, `FILE` hoặc `SYSTEM` |
-| `attachment_id` | Chỉ với `FILE` |
-| `reply_to_id` | Tin đang trả lời |
-| `forwarded_from_id` | Có cột nhưng **chưa có tính năng chuyển tiếp** |
-| `is_deleted`, `deleted_at` | Xóa mềm |
-| `edited_at` | |
-| `pinned`, `pinned_at`, `pinned_by` | |
-| `sender_name`, `username`, `avatar_url`, `attachment`, `reactions` | Dữ liệu **phụ để hiển thị**, repository điền sẵn khi đọc |
-
-| Hành vi | Quy tắc |
-|---|---|
-| Khởi tạo | `TEXT` và `SYSTEM` phải có nội dung; `FILE` phải có tệp |
-| `edit()` | Nội dung mới không rỗng; đặt `edited_at` |
-| `soft_delete()` | `is_deleted = True`, xóa nội dung |
-| `is_sent_by(user_id)` | |
-
-### `Attachment` — tệp đính kèm
-
-| Thuộc tính | Ghi chú |
-|---|---|
-| `filename` | Tên gốc người dùng tải lên |
-| `stored_name` | Tên trên ổ đĩa: UUID + phần mở rộng |
-| `content_type`, `size_bytes`, `uploaded_by` | |
-
-Quy tắc: tên không rỗng; không được rỗng; tối đa **25 MB**. Thuộc tính `kind` tự phân loại
-`IMAGE` / `VIDEO` / `AUDIO` / `FILE` theo MIME để frontend biết cách hiển thị.
-
-### `Reaction` — biểu cảm
-
-`message_id`, `user_id`, `emoji`. Chỉ chấp nhận 6 biểu cảm: 👍 ❤️ 😂 😮 😢 🎉 — giá trị khác
-bị từ chối ngay khi tạo.
-
-### `Call` và `CallParticipant` — cuộc gọi
-
-`Call`: `initiator_id`, `kind` (`AUDIO`/`VIDEO`), `mode` (`DIRECT`/`GROUP`), `room_id`,
-`status`, `created_at`, `answered_at`, `ended_at`, `participants`.
-
-`CallParticipant`: `call_id`, `user_id`, `state` (`INVITED`/`JOINED`/`DECLINED`/`LEFT`),
-`joined_at`, `left_at`.
-
-Cuộc gọi được mô hình hóa bằng **danh sách người tham gia**, không phải cặp người gọi–người
-nghe. Gọi 1-1 chỉ là trường hợp có hai người, nên mở rộng sang gọi nhóm không phải đổi cấu
-trúc dữ liệu. `Call` chứa toàn bộ máy trạng thái — xem [10](10-call-features.md#máy-trạng-thái).
-
-### Khái niệm chưa có thực thể
-
-| Khái niệm | Hiện ở đâu | Ghi chú |
-|---|---|---|
-| Lệnh chặn khỏi phòng | Chỉ có bảng `room_bans`, thao tác qua `IRoomRepository.add_ban/remove_ban/is_banned` | Đủ đơn giản để không cần thực thể: chỉ là "có hay không" |
-| Lời mời vào phòng | Chỉ có bảng `room_invites` và `InviteRepository` | Nên có thực thể `RoomInvite` — xem [02, nợ kỹ thuật #1](02-architecture.md#nợ-kỹ-thuật) |
-
----
-
-## Phần B — Bảng
-
-11 bảng, đều tạo bởi `Base.metadata.create_all()`.
-
-### Sơ đồ quan hệ
+## Quan hệ chính
 
 ```mermaid
 erDiagram
-    users ||--o{ refresh_tokens : "có"
-    users ||--o{ rooms : "sở hữu"
-    users ||--o{ room_members : "tham gia"
-    rooms ||--o{ room_members : "có"
-    rooms ||--o{ room_bans : "chặn"
-    users ||--o{ room_bans : "bị chặn"
-    rooms ||--o{ room_invites : "có"
-    users ||--o{ room_invites : "mời / được mời"
-    rooms ||--o{ messages : "chứa"
-    users ||--o{ messages : "gửi"
-    messages |o--o| attachments : "đính kèm"
-    messages ||--o{ reactions : "có"
-    users ||--o{ reactions : "thả"
-    messages |o--o{ messages : "trả lời"
-    rooms |o--o{ calls : "diễn ra trong"
-    users ||--o{ calls : "khởi tạo"
-    calls ||--o{ call_participants : "gồm"
-    users ||--o{ call_participants : "là"
+    USERS ||--o{ REFRESH_TOKENS : owns
+    USERS ||--o{ ROOMS : owns
+    USERS ||--o{ ROOM_MEMBERS : joins
+    ROOMS ||--o{ ROOM_MEMBERS : contains
+    ROOMS ||--o{ ROOM_INVITES : has
+    USERS ||--o{ ROOM_INVITES : receives
+    ROOMS ||--o{ ROOM_BANS : has
+    USERS ||--o{ ROOM_BANS : affected
+    ROOMS ||--o{ MESSAGES : contains
+    USERS ||--o{ MESSAGES : sends
+    USERS ||--o{ ATTACHMENTS : uploads
+    ATTACHMENTS o|--o{ MESSAGES : referenced
+    MESSAGES ||--o{ REACTIONS : receives
+    USERS ||--o{ REACTIONS : creates
+    ROOMS o|--o{ CALLS : hosts
+    USERS ||--o{ CALLS : initiates
+    CALLS ||--o{ CALL_PARTICIPANTS : contains
+    USERS ||--o{ CALL_PARTICIPANTS : participates
 ```
+
+Sơ đồ tóm tắt, không liệt kê mọi FK phụ như inviter, pinner, banned_by và self-reference của message. FK attachment không có unique constraint buộc quan hệ một-một ở DB.
+
+## Bảng ORM
+
+Các bảng dưới đây được rút từ khai báo Column trong mã, không phải introspection schema Supabase đang chạy. Default ghi trong bảng là `Column(default=...)` phía SQLAlchemy, không mặc định đồng nghĩa PostgreSQL server default. Chỉ ghi NOT NULL khi có khai báo tương ứng; PK có ràng buộc riêng của DB.
 
 ### `users`
 
-| Cột | Kiểu | Ràng buộc |
+Model: `UserModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
 |---|---|---|
-| `id` | integer | PK |
-| `email` | varchar(255) | UNIQUE, NOT NULL, chỉ mục |
-| `username` | varchar(50) | UNIQUE, NOT NULL, chỉ mục |
-| `password_hash` | varchar(255) | **cho phép NULL** (tài khoản Google) |
-| `first_name`, `last_name` | varchar(50) | NOT NULL |
-| `is_active` | boolean | NOT NULL, mặc định true |
-| `avatar_url` | varchar(255) | |
-| `bio` | varchar(500) | |
-| `status` | varchar(100) | |
-| `created_at` | timestamp | NOT NULL |
+| `id` | `Integer` | PK; index |
+| `email` | `String(255)` | UNIQUE; NOT NULL; index |
+| `username` | `String(50)` | UNIQUE; NOT NULL; index |
+| `password_hash` | `String(255)` | — |
+| `first_name` | `String(50)` | NOT NULL |
+| `last_name` | `String(50)` | NOT NULL |
+| `is_active` | `Boolean` | default True; NOT NULL |
+| `avatar_url` | `String(255)` | — |
+| `bio` | `String(500)` | — |
+| `status` | `String(100)` | — |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
 
 ### `refresh_tokens`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `user_id` | FK → `users`, **CASCADE**, chỉ mục |
-| `token_hash` | UNIQUE, chỉ mục |
-| `expires_at`, `is_revoked`, `created_at` | NOT NULL |
+Model: `RefreshTokenModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `user_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `token_hash` | `String(255)` | UNIQUE; NOT NULL; index |
+| `expires_at` | `DateTime` | NOT NULL |
+| `is_revoked` | `Boolean` | default False; NOT NULL |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
 
 ### `rooms`
 
-| Cột | Kiểu | Ràng buộc |
+Model: `RoomModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
 |---|---|---|
-| `id` | integer | PK |
-| `name` | varchar(150) | NOT NULL |
-| `description` | varchar(300) | |
-| `is_private` | boolean | NOT NULL, chỉ mục |
-| `owner_id` | integer | FK → `users`, **CASCADE** |
-| `avatar_url` | varchar(500) | |
-| `theme_color` | varchar(20) | thêm bằng `ALTER TABLE` lúc khởi động |
-| `created_at` | timestamp | NOT NULL |
+| `id` | `Integer` | PK; index |
+| `name` | `String(150)` | NOT NULL |
+| `description` | `String(300)` | — |
+| `is_private` | `Boolean` | default False; NOT NULL; index |
+| `owner_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL |
+| `avatar_url` | `String(500)` | — |
+| `theme_color` | `String(20)` | — |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
 
 ### `room_members`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `room_id` | FK → `rooms`, **CASCADE**, chỉ mục |
-| `user_id` | FK → `users`, **CASCADE**, chỉ mục |
-| `role` | varchar(20), NOT NULL, mặc định `MEMBER` |
-| `nickname` | varchar(100) — thêm bằng `ALTER TABLE` lúc khởi động |
-| `joined_at` | NOT NULL |
-| | **UNIQUE (`room_id`, `user_id`)** — một người chỉ một tư cách trong một phòng |
+Model: `RoomMemberModel`.
 
-### `room_bans`
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `room_id` | `Integer` | FK → rooms.id; ON DELETE CASCADE; NOT NULL; index |
+| `user_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `role` | `String(20)` | default 'MEMBER'; NOT NULL |
+| `nickname` | `String(100)` | — |
+| `joined_at` | `DateTime` | default datetime.utcnow; NOT NULL |
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `room_id` | FK → `rooms`, **CASCADE**, chỉ mục |
-| `user_id` | FK → `users`, **CASCADE**, chỉ mục — người bị chặn |
-| `banned_by` | FK → `users`, **SET NULL** — người xóa; người đó xóa tài khoản thì lệnh chặn vẫn còn |
-| `created_at` | NOT NULL |
-| | **UNIQUE (`room_id`, `user_id`)** |
+Ràng buộc/index bổ sung:
+
+- `UniqueConstraint('room_id', 'user_id', name='uq_room_member')`
 
 ### `room_invites`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `room_id` | FK → `rooms`, **CASCADE** |
-| `inviter_id`, `invitee_id` | FK → `users`, **CASCADE** |
-| `status` | `PENDING`, `ACCEPTED` hoặc `REJECTED`; chỉ mục |
-| `created_at`, `responded_at` | |
-| | UNIQUE (`room_id`, `invitee_id`, `status`) |
+Model: `RoomInviteModel`.
 
-🐞 **Lỗi đã xác minh.** Ràng buộc duy nhất có cả `status`, nên với cùng một người và một phòng
-chỉ tồn tại được **một** lời mời `ACCEPTED` và **một** `REJECTED` trong lịch sử. Tái hiện:
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `room_id` | `Integer` | FK → rooms.id; ON DELETE CASCADE; NOT NULL; index |
+| `inviter_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `invitee_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `status` | `String(20)` | default 'PENDING'; NOT NULL; index |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
+| `responded_at` | `DateTime` | — |
 
-1. Mời A vào phòng → A chấp nhận → A tự rời phòng.
-2. Mời A lần nữa (`201`) → A chấp nhận → **`500`** `UniqueViolation: uq_room_invite_status`.
+Ràng buộc/index bổ sung:
 
-Vì `add_member` đã commit trước bước cập nhật lời mời, A **vẫn vào được phòng** nhưng nhận
-thông báo lỗi, và lời mời thứ hai kẹt ở `PENDING`. Ý định của ràng buộc là "mỗi người chỉ
-có một lời mời đang chờ cho mỗi phòng"; cách diễn đạt đúng là chỉ mục duy nhất **một phần**:
+- `UniqueConstraint('room_id', 'invitee_id', 'status', name='uq_room_invite_status')`
 
-```sql
-ALTER TABLE room_invites DROP CONSTRAINT uq_room_invite_status;
-CREATE UNIQUE INDEX uq_room_invite_pending ON room_invites (room_id, invitee_id)
-    WHERE status = 'PENDING';
-```
+### `room_bans`
+
+Model: `RoomBanModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `room_id` | `Integer` | FK → rooms.id; ON DELETE CASCADE; NOT NULL; index |
+| `user_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `banned_by` | `Integer` | FK → users.id; ON DELETE SET NULL |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
+
+Ràng buộc/index bổ sung:
+
+- `UniqueConstraint('room_id', 'user_id', name='uq_room_ban')`
 
 ### `attachments`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `filename` | varchar(255), NOT NULL |
-| `stored_name` | varchar(255), UNIQUE, chỉ mục |
-| `content_type` | varchar(120) |
-| `size_bytes` | bigint |
-| `uploaded_by` | FK → `users`, **CASCADE** |
-| `created_at` | |
+Model: `AttachmentModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `filename` | `String(255)` | NOT NULL |
+| `stored_name` | `String(255)` | UNIQUE; NOT NULL; index |
+| `content_type` | `String(120)` | NOT NULL |
+| `size_bytes` | `BigInteger` | NOT NULL |
+| `uploaded_by` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
 
 ### `messages`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `room_id` | FK → `rooms`, **CASCADE** |
-| `user_id` | FK → `users`, **CASCADE** |
-| `content` | text, NOT NULL, mặc định `''` |
-| `message_type` | varchar(20), mặc định `TEXT` |
-| `attachment_id` | FK → `attachments`, **SET NULL** |
-| `reply_to_id` | FK → `messages` (tự tham chiếu), **SET NULL** |
-| `forwarded_from_id` | FK → `messages`, **SET NULL** |
-| `is_deleted`, `deleted_at`, `edited_at` | |
-| `pinned`, `pinned_at` | |
-| `pinned_by` | FK → `users`, **SET NULL** |
-| `created_at` | NOT NULL, chỉ mục |
-| | Chỉ mục **(`room_id`, `created_at`)** — cho truy vấn "tin mới nhất của phòng" |
-| | Chỉ mục **(`room_id`, `pinned`)** — cho danh sách tin ghim |
+Model: `MessageModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK; index |
+| `room_id` | `Integer` | FK → rooms.id; ON DELETE CASCADE; NOT NULL; index |
+| `user_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `content` | `Text` | NOT NULL; default '' |
+| `message_type` | `String(20)` | default 'TEXT'; NOT NULL |
+| `attachment_id` | `Integer` | FK → attachments.id; ON DELETE SET NULL |
+| `is_deleted` | `Boolean` | default False; NOT NULL |
+| `edited_at` | `DateTime` | — |
+| `reply_to_id` | `Integer` | FK → messages.id; ON DELETE SET NULL |
+| `forwarded_from_id` | `Integer` | FK → messages.id; ON DELETE SET NULL |
+| `pinned` | `Boolean` | default False; NOT NULL |
+| `pinned_at` | `DateTime` | — |
+| `pinned_by` | `Integer` | FK → users.id; ON DELETE SET NULL |
+| `deleted_at` | `DateTime` | — |
+| `client_job_id` | `String(64)` | UNIQUE |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL; index |
+
+Ràng buộc/index bổ sung:
+
+- `Index('ix_messages_room_created', 'room_id', 'created_at')`
+- `Index('ix_messages_room_pinned', 'room_id', 'pinned')`
 
 ### `reactions`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `message_id` | FK → `messages`, **CASCADE** |
-| `user_id` | FK → `users`, **CASCADE** |
-| `emoji` | varchar(16) |
-| | **UNIQUE (`message_id`, `user_id`, `emoji`)** — mỗi người thả mỗi loại một lần; thả lại là gỡ |
+Model: `ReactionModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `message_id` | `Integer` | FK → messages.id; ON DELETE CASCADE; NOT NULL; index |
+| `user_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `emoji` | `String(16)` | NOT NULL |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL |
+
+Ràng buộc/index bổ sung:
+
+- `UniqueConstraint('message_id', 'user_id', 'emoji', name='uq_reaction_once')`
 
 ### `calls`
 
-| Cột | Ràng buộc |
-|---|---|
-| `id` | PK |
-| `room_id` | FK → `rooms`, **SET NULL** — xóa phòng vẫn giữ lịch sử cuộc gọi |
-| `initiator_id` | FK → `users`, **CASCADE** |
-| `kind` | `AUDIO`/`VIDEO` |
-| `mode` | `DIRECT`/`GROUP`, chỉ mục |
-| `status` | chỉ mục |
-| `created_at` | chỉ mục |
-| `answered_at`, `ended_at` | |
+Model: `CallModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `room_id` | `Integer` | FK → rooms.id; ON DELETE SET NULL; index |
+| `initiator_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `kind` | `String(10)` | NOT NULL; default 'VIDEO' |
+| `mode` | `String(10)` | NOT NULL; default 'DIRECT'; index |
+| `status` | `String(20)` | NOT NULL; default 'RINGING'; index |
+| `created_at` | `DateTime` | default datetime.utcnow; NOT NULL; index |
+| `answered_at` | `DateTime` | — |
+| `ended_at` | `DateTime` | — |
+| `media_cleanup_pending` | `Boolean` | NOT NULL; default False |
 
 ### `call_participants`
 
-| Cột | Ràng buộc |
+Model: `CallParticipantModel`.
+
+| Cột | Kiểu khai báo | Ràng buộc/default khai báo |
+|---|---|---|
+| `id` | `Integer` | PK |
+| `call_id` | `Integer` | FK → calls.id; ON DELETE CASCADE; NOT NULL; index |
+| `user_id` | `Integer` | FK → users.id; ON DELETE CASCADE; NOT NULL; index |
+| `state` | `String(20)` | NOT NULL; default 'INVITED' |
+| `joined_at` | `DateTime` | — |
+| `left_at` | `DateTime` | — |
+| `connection_deadline` | `DateTime` | — |
+| `session_id` | `String(100)` | — |
+
+Ràng buộc/index bổ sung:
+
+- `UniqueConstraint('call_id', 'user_id', name='uq_call_participant')`
+
+## Các trường phục vụ cơ chế kiến trúc
+
+| Trường | Mục đích |
 |---|---|
-| `id` | PK |
-| `call_id` | FK → `calls`, **CASCADE** |
-| `user_id` | FK → `users`, **CASCADE** |
-| `state` | mặc định `INVITED` |
-| `joined_at`, `left_at` | |
-| | **UNIQUE (`call_id`, `user_id`)** |
+| `messages.client_job_id` | Idempotency khi job queue được xử lý lại, có unique constraint/index |
+| `calls.media_cleanup_pending` | Giữ việc cleanup LiveKit cần thử lại |
+| `call_participants.connection_deadline` | Deadline admission/reconnect |
+| `call_participants.session_id` | SID media session xác nhận từ LiveKit |
 
-### Xóa thì cái gì đi theo
+GROUP có participant CONNECTING/RECONNECTING ngoài INVITED/JOINED/DECLINED/LEFT. `active_participant_ids` của domain trả JOINED, không phải mọi participant được giữ chỗ đều đang có media. GROUP answered_at được xác lập theo quá trình xác nhận media; không mặc định luôn bằng created_at.
 
-| Xóa | Kéo theo |
+## Unit of Work và query
+
+[SqlAlchemyUnitOfWork](../backend/app/infra/db/unit_of_work.py) sở hữu session riêng. Các repository trong UoW dùng flush; service commit transaction cho room + OWNER, token rotation hoặc attachment + FILE message. Upload Storage không giữ transaction DB ghi xuyên suốt và không thuộc atomic commit DB.
+
+[MessageRepository](../backend/app/repositories/message_repo.py) eager-load sender/attachment/reactions trong các đường đọc, tránh lazy-load từng tin ở các nhánh đó. Lịch sử sắp xếp mới nhất trước, limit/offset rồi đảo lại để trả cũ → mới. Không suy rằng mọi endpoint hoặc mọi bảng đều đã hết N+1. [RoomRepository](../backend/app/repositories/room_repo.py) có batch summary cho đường danh sách phòng; [queries](../backend/app/queries/room_queries.py) bổ sung Cache-Aside.
+
+## Startup migration và bảng ledger
+
+[main.py](../backend/app/main.py) tạo bảng thiếu qua `create_all()`, sau đó gọi [startup_migrations.py](../backend/app/infra/db/startup_migrations.py) với danh sách SQL. Helper PostgreSQL tạo thêm `startup_migrations` bằng SQL, ngoài 11 bảng ORM:
+
+| Cột ledger | Vai trò |
 |---|---|
-| Một người dùng | refresh token, phòng người đó sở hữu (và mọi thứ trong phòng), tư cách thành viên, tin nhắn, biểu cảm, lệnh chặn và lời mời liên quan, cuộc gọi người đó khởi tạo |
-| Một phòng | thành viên, lệnh chặn, lời mời, tin nhắn (và biểu cảm của chúng). Cuộc gọi trong phòng **giữ lại** với `room_id = NULL` |
-| Một tin nhắn (xóa cứng) | biểu cảm. Tin trả lời nó giữ lại với `reply_to_id = NULL` |
+| `id` | Mã băm nội dung lệnh, PK |
+| `statement` | SQL đã áp dụng |
+| `applied_at` | Mốc áp dụng do DB cấp |
 
-⚠️ **Tệp trên ổ đĩa không bị xóa theo** khi xóa tin nhắn hay phòng. Bản ghi `attachments`
-còn lại và tệp vẫn nằm trong volume `uploads`.
+Helper dùng advisory lock để tuần tự hóa giữa worker; chỉ chạy lệnh chưa có ledger, mỗi lệnh một transaction, có lock timeout/retry. Danh sách hiện bù schema OAuth/profile, nickname, SFU participant/cleanup và idempotency queue. Không có Alembic và không tự sinh SQL cho mọi thay đổi ORM.
 
----
+## Xóa và vòng đời object
 
-## Phần C — Ánh xạ thực thể ↔ bảng
+FK on-delete áp dụng cho dữ liệu DB theo schema thật. Soft-delete message không xóa dòng; xóa phòng có thể cascade tin/membership và đặt room_id của call thành NULL. Các cascade DB không tự gọi Supabase Storage để xóa object. Không coi xóa tin/phòng là đã dọn toàn bộ file.
 
-| Thực thể | Bảng | Repository chuyển đổi | Khác biệt đáng chú ý |
-|---|---|---|---|
-| `User` | `users` | `UserRepository` | |
-| `RefreshToken` | `refresh_tokens` | `RefreshTokenRepository` | |
-| `Room` | `rooms` | `RoomRepository._to_room_entity` | |
-| `RoomMember` | `room_members` | `RoomRepository._to_member_entity` | |
-| *(không có)* | `room_bans` | `RoomRepository.add_ban / remove_ban / is_banned` | Chỉ trả về `bool`, không có thực thể |
-| *(không có)* | `room_invites` | `InviteRepository` | Trả thẳng `RoomInviteModel` — vi phạm ranh giới tầng |
-| `Message` | `messages` + `users` + `attachments` + `reactions` | `MessageRepository._to_entity` | Một thực thể gom dữ liệu từ 4 bảng |
-| `Attachment` | `attachments` | `_attachment_to_entity` | |
-| `Reaction` | `reactions` | `_reaction_to_entity` | |
-| `Call` | `calls` + `call_participants` | `CallRepository` | Một thực thể gom 2 bảng |
-| `CallParticipant` | `call_participants` | `CallRepository` | |
+Ràng buộc `uq_room_invite_status` bao gồm `(room_id, invitee_id, status)`. Theo cấu trúc này, lịch sử có nhiều invite cùng trạng thái cho cùng phòng/người nhận có nguy cơ xung đột, và luồng accept hiện không dùng một UoW chung cho mọi ghi. Đây là giới hạn suy từ mã/schema, không phải báo cáo tái hiện runtime mới. Tài liệu không thực hiện sửa constraint.
 
-### Ví dụ: một `Message` được dựng thế nào
-
-`Message` là trường hợp phức tạp nhất, vì giao diện cần tên người gửi, tệp và biểu cảm cùng
-lúc. `MessageRepository.get_by_room_id()` nạp tất cả **trong một truy vấn**:
-
-```python
-self.db.query(MessageModel)
-    .options(
-        joinedload(MessageModel.sender),       # users
-        joinedload(MessageModel.attachment),   # attachments
-        joinedload(MessageModel.reactions),    # reactions
-    )
-    .filter(MessageModel.room_id == room_id)
-    .order_by(MessageModel.created_at.desc(), MessageModel.id.desc())
-    .offset(offset).limit(limit)
-```
-
-Không có `joinedload`, mỗi tin sinh thêm 3 truy vấn phụ — 50 tin thành 151 truy vấn (bài toán
-**N+1**). Truy vấn sắp xếp **mới nhất trước** rồi mới cắt, sau đó đảo lại để trả về theo thứ
-tự cũ → mới. Sắp xếp ngược lại từng là lỗi: khi phòng có hơn 50 tin, tin vừa gửi không có
-trong kết quả và biến mất khi tải lại trang.
-
-## Thay đổi schema
-
-Không có framework migration. Hai cơ chế hiện có:
-
-Không có migration file. `create_all()` chỉ tạo bảng thiếu, không quản lý thay đổi schema hiện hữu; khi thay đổi schema trên project Supabase cần chạy migration/SQL thủ công trên Supabase trước khi deploy. Chi tiết column type/default cần mở trực tiếp `models.py`.
+Cách vận hành/migration xem [RUN_GUIDE](../RUN_GUIDE.md#114-schema-database); quyền dữ liệu xem [06](06-authentication-authorization.md).

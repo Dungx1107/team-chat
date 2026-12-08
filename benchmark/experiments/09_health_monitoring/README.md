@@ -2,7 +2,7 @@
 
 Ngày đo: 03–05/12/2026 · Người đo: Dat
 Bản trước: `main` tại `8bf32cc`. Bản sau: nhánh `health-monitoring` (chưa commit lúc đo).
-Bảng đầy đủ: [SUMMARY.md](SUMMARY.md), sinh bằng `summarize.py`.
+Bảng đầy đủ: [report_summary.md](results/report_summary.md), sinh bằng `summarize.py`.
 
 ## Tóm tắt
 
@@ -49,9 +49,9 @@ Kèm theo: DB `pool_timeout` 30 s → 10 s, thêm `connect_timeout` 5 s và `tcp
 | | |
 |---|---|
 | Máy | Laptop Windows 11, Docker Desktop; Locust chạy cùng máy (4 tiến trình) |
-| Hệ thống | 4 worker, bể kết nối 20 + 30 mỗi worker, Redis, LiveKit, Postgres local + giả lập độ trễ 90 ms (`tc netem`), bằng độ trễ tới Supabase của nhóm (đã kiểm chứng ở thí nghiệm 05, mục 4.6) |
+| Hệ thống | 4 worker, bể kết nối 20 + 30 mỗi worker, Redis, LiveKit, Postgres local + giả lập độ trễ 90 ms (`tc netem`), bằng độ trễ tới Supabase của nhóm (đã kiểm chứng ở thí nghiệm 03, mục 4.6) |
 | Dữ liệu | Seed chung: 2000 user, 400 phòng, 100 000 tin. Seed lại, xóa Redis, dựng lại backend trước **mỗi** lượt |
-| Tải | Kịch bản `session` của thí nghiệm 05: 20% người dùng chat chủ động, 80% chủ yếu đọc. ~0,057 request/s mỗi người: 500 người ≈ 27 rps |
+| Tải | Kịch bản `session` của thí nghiệm 03: 20% người dùng chat chủ động, 80% chủ yếu đọc. ~0,057 request/s mỗi người: 500 người ≈ 27 rps |
 | Dòng thời gian | 0–60 s mọi người mở app · 60–180 s chat đều (mốc) · **180 s tạo sự cố**, kéo dài 60 s · đo tới 360 s |
 | Đầu dò | Một user riêng gọi mỗi 1–2 s: `/health`, danh sách phòng, gửi tin, gọi nhóm (và `/health/ready` ở bản sau) |
 | Tài nguyên | Mỗi ~2 s: CPU/RAM container, số kết nối Postgres, giao dịch DB/s (chỉ có ở H0, H2 500 người và H7 bản sau) |
@@ -69,7 +69,7 @@ Kèm theo: DB `pool_timeout` 30 s → 10 s, thêm `connect_timeout` 5 s và `tcp
 | H8 | Quá tải, không sự cố: kiểm tra báo động nhầm | | 1000 |
 
 Không đo sự cố khi đang quá tải: khi đó không tách được ảnh hưởng của sự cố với của quá tải.
-Mức 800 người (H2, đo thêm 05–06/12) là sát ngưỡng chịu tải: theo đo lặp ở thí nghiệm 05 (mục 4.7),
+Mức 800 người (H2, đo thêm 05–06/12) là sát ngưỡng chịu tải: theo đo lặp ở thí nghiệm 03 (mục 4.7),
 ngưỡng đạt chuẩn p95 < 3 s nằm ở khoảng 700–900 người (800 người: đạt ở một phần các lần đo), bể
 kết nối đã đầy 200/200.
 
@@ -192,12 +192,12 @@ cho từng worker (hoặc mỗi worker một container) mới phát hiện đư�
 
 ```bash
 git worktree add ../team-chat-main-wt 8bf32cc          # bản trước
-cd benchmark/experiments/10_health_monitoring
+cd benchmark/experiments/09_health_monitoring
 python run_all.py --before-repo ../../../../team-chat-main-wt   # bỏ qua lượt đã có kết quả
-python summarize.py > SUMMARY.md
+python summarize.py > results/report_summary.md
 ```
 
-Cần `benchmark/experiments/07_livekit_sfu/bin/lk` (bot gọi nhóm cho H5) và `LIVEKIT_*` trong `.env`.
+H5 cần binary `lk` đặt tại `benchmark/experiments/05_group_sfu/bin/lk` và `LIVEKIT_*` trong `.env`. Binary này không có sẵn trong repository; các file kết quả SFU không bao gồm công cụ tạo tải.
 
 ## Tệp kết quả (`results/`)
 

@@ -5,7 +5,7 @@ nhau đúng một thay đổi. Cách cũ được chép nguyên từ router trư
 
 Chạy trong container của môi trường đo, sau seed_rooms.py:
     docker compose -f docker-compose.bench.yml run --rm backend \
-        python /benchmark/experiments/04_rooms_n_plus_1/measure_queries.py
+        python /benchmark/experiments/02_rooms_n_plus_1/measure_queries.py
 
 Tùy chọn mô phỏng độ trễ mạng tới DB (ví dụ Supabase ở Singapore):
     BENCH_RTT_MS=30

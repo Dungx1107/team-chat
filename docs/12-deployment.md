@@ -1,63 +1,59 @@
-# 12. Triển khai
+# 12. Deployment
 
-Hướng dẫn chạy từng bước cho người mới: [`RUN_GUIDE.md`](../RUN_GUIDE.md). Tài liệu này giải
-thích **cấu trúc** triển khai và những điều cần biết khi vận hành.
+Tài liệu mô tả topology trong mã nguồn. Cài đặt và các lệnh chạy tập trung ở [RUN_GUIDE](../RUN_GUIDE.md).
 
-## Sơ đồ container
+## Compose ứng dụng
+
+Nguồn: [docker-compose.yml](../docker-compose.yml), [backend Dockerfile](../backend/Dockerfile), [Nginx Dockerfile](../deploy/nginx/Dockerfile).
+
+| Thành phần | Cổng host mặc định | Persistence / cấu hình |
+|---|---|---|
+| Redis 7 | 6379/TCP | Volume redis_data |
+| Backend Python 3.11 | 8000/TCP qua PORT | `.env` + environment; bind mount backend |
+| Nginx | 80/443 | Frontend read-only, certs volume, LiveKit location config |
+| LiveKit v1.13.11 | 7880/TCP, 7881/TCP, 7882/UDP | Profile livekit, YAML mount, node IP/key qua Compose |
+| Autoheal | Không publish | Profile autoheal, Docker socket |
+| Supabase | Ngoài Compose | PostgreSQL + Storage qua URL/credentials |
+
+Không có PostgreSQL local hoặc coturn trong Compose ứng dụng. Backend `depends_on` Redis; web chờ backend started, không phải readiness toàn bộ phụ thuộc. Dockerfile mặc định 1 Uvicorn worker; override có thể chọn số khác.
 
 ```mermaid
-flowchart TB
-    Client[Browser]
-    Web[web: Nginx 1.27 Alpine\n80/443]
-    Backend[backend: Python 3.11\n8000]
-    DB[(Supabase PostgreSQL\nPooler)]
-    Storage[(Supabase Storage\nbucket)]
-    Turn[turn: coturn\nprofile tùy chọn]
-    Client --> Web
-    Web --> Backend
-    Backend --> DB
-    Backend --> Storage
-    Client -. WebRTC relay .-> Turn
+flowchart LR
+    B[Browser] --> N[Nginx web]
+    N --> A[Backend]
+    A --> R[(Redis)]
+    A --> D[(Supabase PostgreSQL)]
+    A --> S[(Supabase Storage)]
+    A <-->|Room API| L[LiveKit local hoặc Cloud]
+    B <-->|GROUP media| L
 ```
 
-| Service | Runtime/ports | Volume | Dependency |
-| --- | --- | --- | --- |
-| Supabase | PostgreSQL qua `DATABASE_URL` và Storage bucket | Managed bởi Supabase | cấu hình trong `.env` |
-| `backend` | Python 3.11, host `${PORT:-8000}` -> 8000 | `./backend:/app` | không phụ thuộc service DB local |
-| `web` | Nginx 1.27 Alpine, `${HTTP_PORT:-80}`, `${HTTPS_PORT:-443}` | frontend read-only, `certs:/etc/nginx/certs` | backend started |
-| `turn` | `coturn/coturn:latest`, `network_mode: host`, profile `turn` | — | không chạy mặc định; bật bằng `docker compose --profile turn up -d` |
+## Image và volume
 
-## Backend image
+Backend cài requirements, tạo appuser non-root và thư mục uploads; Compose bind mount mã nguồn nên đây vẫn là cấu hình có đặc điểm phát triển/demo, không phải image bất biến hoàn toàn. Tạo uploads không đồng nghĩa dùng LocalFileStorage trong môi trường Supabase.
 
-`backend/Dockerfile` cài requirements, tạo user `appuser`, đặt working directory và chạy Uvicorn. Runtime config đến từ `.env`/Compose; `DATABASE_URL` trỏ tới Supabase Pooler và các biến `SUPABASE_*` trỏ tới Storage bucket.
+Nginx image copy nginx.conf và script sinh cert; frontend lại được mount. Thay Nginx config trong image cần rebuild, sửa frontend chỉ cần tải lại browser. Chứng chỉ tự ký giữ ở certs; CERT_IPS chỉ tác dụng khi script sinh mới.
 
-- Gốc `python:3.11-slim`.
-- Cài `requirements.txt` trước khi chép mã nguồn, để sửa code không phải cài lại thư viện.
-- Tạo sẵn `/app/uploads` thuộc `appuser` — nếu không, volume gắn vào sẽ thuộc root và tiến
-  trình không ghi được tệp.
-- **Chạy bằng `appuser`, không phải root.** Kẻ tấn công chiếm được tiến trình cũng chỉ có quyền
-  của `appuser`.
-- Lệnh chạy: `uvicorn app.main:app --host 0.0.0.0 --port 8000` — **một worker**.
+Dừng/recreate container không xóa Supabase. `down -v` xóa volume local được Compose quản lý; không reset DB/cloud bucket.
 
-## Truy cập từ bên ngoài
+## Proxy và mạng
 
-| Người dùng ở | Cách | Cần thêm |
-|---|---|---|
-| Cùng máy | `https://localhost` | — |
-| Cùng Wi-Fi | `https://<IP LAN>` | IP nằm trong `CERT_IPS`; tường lửa cho cổng 443; mạng không bật cách ly thiết bị |
-| Mạng khác | Cloudflare Tunnel: `cloudflared tunnel --url http://localhost:8080` | TURN để gọi được |
+[nginx.conf](../deploy/nginx/nginx.conf) phục vụ frontend, `/api/`, `/ws`, docs/redoc/health. Signaling self-hosted đi qua [nginx-location.conf](../deploy/livekit/nginx-location.conf) tại `/livekit/`; upstream dùng Docker resolver khi có request để không buộc Nginx có server local lúc dùng Cloud.
 
-Mạng trường học, quán cà phê thường bật **cách ly thiết bị** (client isolation): các máy cùng
-Wi-Fi không nhìn thấy nhau. Khi đó cách "cùng Wi-Fi" không dùng được, phải dùng tunnel.
+Listener 8080 có trong Nginx nhưng chưa publish trong Compose. TUNNEL_PORT ở file mẫu chưa có wiring. Muốn tunnel HTTP cần override port riêng. Redirect HTTP sang HTTPS hiện không tự thêm port HTTPS tùy chỉnh.
 
-Compose dùng `PORT`, `HTTPS_PORT`, `HTTP_PORT`, `CERT_IPS`, `TUNNEL_PORT` và `ICE_SERVERS`. Backend dùng `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `JWT_SECRET_KEY` và `ACCESS_TOKEN_EXPIRE_MINUTES`. Nếu bật profile `turn`, cần thêm `TURN_EXTERNAL_IP`, `TURN_USER`, `TURN_PASSWORD` và khai báo ICE server tương ứng.
+LiveKit media không đi qua FastAPI hoặc HTTP proxy thông thường. YAML self-hosted đặt UDP mux 7882, TCP 7881, use_external_ip false và node IP từ Compose; local/LAN khác Internet. ICE_SERVERS cho DIRECT không tự thay cấu hình RTC của SFU.
 
-Chi tiết: [15](15-third-party-services.md), [16](16-goi-xuyen-mang-lam-may-chu.md).
+## Health và task nền
 
-## Kiểm tra sức khỏe
+Backend healthcheck gọi `/health/live`, không dùng DB probe trực tiếp làm liveness. `/health/ready` phản ánh phụ thuộc, có 503 khi critical DOWN và degraded khi chức năng phụ lỗi. Health failure không tự làm Compose restart; autoheal là service tùy chọn dùng Docker socket.
 
-```bash
-docker compose ps                          # cả 3 phải "Up", db phải "healthy"
-curl -k https://localhost/health           # {"status":"ok", ..., "online_users": N}
-docker compose logs backend --tail 50      # tìm "Application startup complete"
-```
+Consumer, reconciler, Redis listener và monitor chạy trong API process. Mỗi worker có pool DB, slot file và các task liên quan riêng. Tăng worker cần tính tài nguyên tổng, không chỉ CPU.
+
+## Compose benchmark
+
+[docker-compose.bench.yml](../docker-compose.bench.yml) có project name riêng: local PostgreSQL 16 port 5433, Redis port 6380, backend port 8001, volume bench_pgdata/bench_uploads. Storage local và JWT riêng. Không có Nginx/turn. LiveKit/autoheal có thể bật bằng profile.
+
+Compose không dùng env_file ứng dụng nhưng vẫn nội suy biến host/.env đã khai báo, gồm credentials LiveKit. Các biến file Bulkhead cần override environment riêng. Hai môi trường thường tách DB/JWT/file nhưng LiveKit có thể tranh cổng, nên không hứa chạy đồng thời mọi profile mà không xung đột.
+
+Nguồn deployment là YAML hiện tại, không dựa vào số cổng/service trong tài liệu cũ. Xem [mạng](16-goi-xuyen-mang-lam-may-chu.md), [pha 2](17-kien-truc-pha-2.md).

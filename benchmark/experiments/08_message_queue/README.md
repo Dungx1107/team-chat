@@ -2,7 +2,7 @@
 
 ## Phạm vi và cách đọc số liệu
 
-Tài liệu này đối chiếu mã nguồn hiện tại trong `../../../backend/app`, cấu hình `docker-compose.bench.yml`, bộ phát tải `benchmark/bench_queue.py` và toàn bộ artifact trong `benchmark/experiments/09_message_queue/results/` (Markdown, JSON, CSV tài nguyên và CSV timeline). Các nhận định về tính năng được phân biệt với các kết quả đã quan sát trong benchmark; hai lần đo hiện có không dùng chaos test.
+Tài liệu này đối chiếu mã nguồn hiện tại trong `../../../backend/app`, cấu hình `docker-compose.bench.yml`, bộ phát tải `benchmark/bench_queue.py` và toàn bộ artifact trong `benchmark/experiments/08_message_queue/results/` (Markdown, JSON, CSV tài nguyên và CSV timeline). Các nhận định về tính năng được phân biệt với các kết quả đã quan sát trong benchmark; hai lần đo hiện có không dùng chaos test.
 
 Một số điểm cần đọc đúng trước khi xem kết quả:
 

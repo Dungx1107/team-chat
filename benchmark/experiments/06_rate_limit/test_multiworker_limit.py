@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kiểm chứng rate limit khi chạy NHIỀU worker, và các lỗi đã sửa trong rate_limit_middleware.py.
 
-Đặt tại benchmark/experiments/08_rate_limit/. Cần: pip install aiohttp; docker CLI nếu dùng
+Đặt tại benchmark/experiments/06_rate_limit/. Cần: pip install aiohttp; docker CLI nếu dùng
 --redis-container (để đặt lại bộ đếm, đọc TTL). Chạy trên MÔI TRƯỜNG ĐO (docker-compose.bench.yml),
 gọi THẲNG backend (mặc định :8001) để các kết nối được chia cho các worker; backend nên chạy >= 2 worker
 (4 là tốt nhất), và hạn mức phải là mặc định (60 tin/phút, 50 MB/5 phút) -- khác thì truyền --limit / --upload-limit-mb.
@@ -269,8 +269,8 @@ def main():
 if __name__ == "__main__":
     main()
 
-# python benchmark/experiments/08_rate_limit/test_multiworker_limit.py \
+# python benchmark/experiments/06_rate_limit/test_multiworker_limit.py \
 #   --base-url http://localhost:8001 \
 #   --redis-container teamchat_bench_redis \
 #   --backend-container teamchat_bench_backend \
-#   --out benchmark/experiments/08_rate_limit/results/multiworker_limit.json
+#   --out benchmark/experiments/06_rate_limit/results/multiworker_limit.json

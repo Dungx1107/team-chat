@@ -1,6 +1,6 @@
 """Tổng hợp kết quả run_repeat.py.
 
-    python summarize_repeat.py > results/repeat/SUMMARY.md
+    python summarize_repeat.py > results/repeat/report_summary.md
 
 Cửa sổ "chạy đều": từ hết giai đoạn mở app (arrival_s) tới khi Locust dừng. Mỗi ô: trung vị
 các lần lặp, (thấp nhất–cao nhất) nếu có nhiều lần.

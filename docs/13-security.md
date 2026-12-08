@@ -1,29 +1,40 @@
 # 13. Security
 
-## Current implementation
+Phần này phân biệt cơ chế đã có với giới hạn trong mã. Không phải báo cáo penetration test hoặc cam kết an toàn production.
 
-- Password hash qua Passlib/bcrypt; password raw không lưu trong DB.
-- Access JWT ký HS256 và kiểm tra trong `AuthenticationMiddleware`.
-- Refresh token random, backend lưu SHA-256 hash và rotate khi refresh.
-- Service kiểm tra room membership/role cho room, message, attachment và call.
-- Pydantic schema validate request; message tối đa 4000, attachment 25 MB, avatar 5 MB.
-- `SupabaseFileStorage` dùng UUID filename; service không dùng trực tiếp filename do client cung cấp.
-- `ui.js.escapeHtml()` escape dữ liệu trước khi đưa vào HTML.
-- Nginx redirect HTTP->HTTPS; certificate hiện là self-signed.
-- WebSocket yêu cầu access token query parameter và kiểm tra subscribe/call action.
+## Cơ chế đã cài đặt
 
-## Security considerations
+| Phạm vi | Cơ chế | Nguồn |
+|---|---|---|
+| Password | Bcrypt trực tiếp, salt, giới hạn đầu vào 72 byte trong helper | [password.py](../backend/app/infra/security/password.py) |
+| HTTP JWT | Chữ ký/expiry/type, danh tính middleware | [jwt.py](../backend/app/infra/security/jwt.py), [auth middleware](../backend/app/api/middlewares/auth_middleware.py) |
+| Refresh | Hash DB, rotation/reuse revocation trong UoW có row lock | [AuthService](../backend/app/services/auth_service.py) |
+| Quyền | Membership/role theo use case, ban join, quyền file/call | [RoomService](../backend/app/services/room_service.py), [MessageService](../backend/app/services/message_service.py) |
+| WebSocket | Token khi handshake, kiểm tra membership/action | [ws.py](../backend/app/api/routers/ws.py) |
+| SFU | Admission trước/sau I/O, token theo room/identity, no-store session response | [GroupMediaService](../backend/app/services/group_media_service.py), [gateway](../backend/app/infra/media/livekit_gateway.py) |
+| Webhook | Token/hash raw body LiveKit, giới hạn body riêng | [calls router](../backend/app/api/routers/calls.py) |
+| Hạn chế tải | Nginx auth rate limit, Redis user limits, file admission Bulkhead | [Nginx](../deploy/nginx/nginx.conf), [middleware](../backend/app/api/middlewares/) |
+| Frontend | Escape helper, attachment fetch có Bearer/Blob URL | [ui.js](../frontend/js/ui.js), [api.js](../frontend/js/api.js) |
+| Transport/runtime | HTTPS Nginx, backend appuser non-root | [deployment](12-deployment.md) |
 
-Đây là các điểm cần cân nhắc, không phải cơ chế đã triển khai:
+Pydantic validate hình dạng request; domain/service kiểm tra luật nghiệp vụ. Rate limit và Bulkhead bảo vệ các phạm vi khác nhau, không thay xác thực hoặc quyền.
 
-1. `jwt.py` hardcode access lifetime 60 phút; setting `ACCESS_TOKEN_EXPIRE_MINUTES` không có hiệu lực.
-2. Query-string token có thể xuất hiện trong log/proxy history; có thể cân nhắc cơ chế handshake/header phù hợp.
-3. Self-signed certificate gây cảnh báo và không thay thế certificate tin cậy production.
-4. Presence/event state chỉ in-memory; nhiều backend instance cần broker đồng bộ.
-5. `create_all()` không thay thế migration có version.
-6. Upload ghi hết stream trước khi domain kiểm tra size; cần streaming limit nếu muốn từ chối sớm.
-7. `MAX_UPLOAD_BYTES` trong settings không điều khiển giới hạn hardcode 25 MB.
-8. CORS/CSRF policy riêng biệt không được xác định trong source; cần kiểm chứng thêm trước khi public deployment.
-9. Bucket Supabase dùng service-role key ở backend; tuyệt đối không đưa key này vào frontend hoặc commit vào repository. Không thấy virus scanning hay TURN authentication trong repository.
+## Public route và dữ liệu
 
-Không nên mô tả các cải thiện trên như tính năng hiện tại.
+Auth/health/docs được miễn access JWT theo middleware. GET avatar user/phòng công khai; attachment GET cần JWT và quyền phòng. Webhook miễn JWT ứng dụng nhưng không miễn xác minh LiveKit. CORS mặc định `*`, không thay phân quyền; policy cần phù hợp origin của deployment.
+
+Service-role Storage key và LiveKit API secret chỉ ở backend/server. Participant token là credential client có phạm vi room; không dùng API secret thay participant token. TURN credential của DIRECT phải được đưa cho browser để ICE hoạt động, khác vai trò secret backend.
+
+## Giới hạn được thấy từ mã
+
+- Access token mặc định 60 phút trong helper, Settings TTL chưa điều khiển mặc định này; không có access-token blacklist/logout server riêng.
+- WebSocket dùng query token và decode lúc mở, không kiểm lại expiry trên từng frame. Log URL cần được quản lý để không vô tình lộ token.
+- Token localStorage đọc được bởi JS; escape helper không chứng minh mọi đường render/URL đều miễn XSS.
+- Presence/subscription process-local; revoke subscription hiện chưa phát lệnh revoke toàn bộ worker. Redis Pub/Sub không làm quyền phân tán trở nên nhất quán tức thời.
+- Cột/file metadata hoặc UUID không thay kiểm tra nội dung. Không có virus scanner/content sniffing độc lập trong luồng đọc được.
+- Supabase adapter đọc cả file vào RAM; Nginx không bảo vệ request đi thẳng cổng backend. Avatar không nằm trong file Bulkhead.
+- Cleanup object và transaction DB không atomic; có thể còn orphan khi cleanup thất bại hoặc xóa phòng/tin.
+- Self-signed certificate dành thử nghiệm, không tương đương chứng chỉ tin cậy trên mọi thiết bị.
+- Fail-open rate limiter khi Redis lỗi không có nghĩa mọi bảo vệ/queue/realtime vẫn hoạt động đầy đủ.
+
+Những giới hạn này không được tự ghi thành lỗi đã khai thác/tái hiện. Tài liệu không sửa chính sách hoặc mã nguồn. Hướng dẫn giữ secret và cấu hình vận hành tại [RUN_GUIDE](../RUN_GUIDE.md), quyền chi tiết tại [06](06-authentication-authorization.md).

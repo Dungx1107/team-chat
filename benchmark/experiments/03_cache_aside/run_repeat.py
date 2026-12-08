@@ -17,7 +17,7 @@ Kế hoạch:
     repeat  lần 2, 3 cho các mức chọn sau khi xem scan (quanh ngưỡng + 2000)
     peak    giờ cao điểm: 1000 người mở app trong 15 s rồi dùng 120 s, 3 lần
 
-Dùng lại phần chuẩn bị môi trường và Locust của thí nghiệm 10 (run_fault.py).
+Dùng lại phần chuẩn bị môi trường và Locust của thí nghiệm 09 (run_fault.py).
 Chỉ chạy trên môi trường đo (docker-compose.bench.yml, Postgres local), không chạm Supabase.
 """
 import argparse
@@ -36,7 +36,7 @@ from pathlib import Path
 import psutil
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "10_health_monitoring"))
+sys.path.insert(0, str(HERE.parent / "09_health_monitoring"))
 import run_fault as rf  # noqa: E402
 
 OUT = HERE / "results" / "repeat"
